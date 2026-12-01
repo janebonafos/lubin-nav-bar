@@ -4,19 +4,21 @@ import {
   BookmarkPlus,
   ChevronLeft,
   ChevronRight,
-  LifeBuoy,
-  Lightbulb,
-  MessageCircle,
   Pin,
   Search,
-  StickyNote,
   Trash2,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import {
   SAVED_KIND_LABELS,
@@ -30,18 +32,20 @@ import {
   type SavedKind,
 } from "@/lib/passport/savedItems";
 
-const ICONS: Record<SavedKind, LucideIcon> = {
-  chat: MessageCircle,
-  tip: Lightbulb,
-  support: LifeBuoy,
-  note: StickyNote,
-};
-
 const KINDS = Object.keys(SAVED_KIND_LABELS) as SavedKind[];
+
+const KIND_DESCRIPTIONS: Record<SavedKind, string> = {
+  chat: "A conversation worth revisiting",
+  tip: "Something practical to try again",
+  support: "A person or service to contact",
+  note: "A thought or reminder for yourself",
+};
 
 function when(ts: number) {
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
+
+const dialogCloseStyles = "[&>button]:right-5 [&>button]:top-5 [&>button]:grid [&>button]:h-9 [&>button]:w-9 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-background/80 [&>button]:text-brand-purple-dark [&>button]:opacity-100 [&>button]:shadow-sm [&>button]:transition-colors [&>button]:hover:bg-background";
 
 export default function SavedToPassport() {
   const [items, setItems] = useState<SavedItem[]>([]);
@@ -78,95 +82,166 @@ export default function SavedToPassport() {
     document.getElementById("saved-memories-list")?.scrollIntoView({ block: "start" });
   };
 
-  const openItem = items.find((i) => i.id === openId) ?? null;
+  const openItem = items.find((item) => item.id === openId) ?? null;
 
   return (
-    <section id="saved-memories-list" aria-label="Lubin Saved Memories" className="scroll-mt-24 rounded-[2rem] bg-card p-6 shadow-sm ring-1 ring-brand-purple/10 md:p-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="mb-2 text-[10px] font-bold uppercase tracking-widest text-brand-purple/60">Lubin &amp; you</div>
-          <h3 className="font-display text-2xl text-brand-purple-dark">Lubin Saved Memories</h3>
-          <p className="mt-1 max-w-md text-sm text-brand-purple-dark/65">
-            Meaningful conversations, calming techniques and personal reflections you asked Lubin to keep. Scores, medications and documents stay in their own tabs.
-          </p>
+    <section
+      id="saved-memories-list"
+      aria-label="Lubin Saved Memories"
+      className="scroll-mt-24 overflow-hidden rounded-[1.75rem] bg-card shadow-[0_18px_60px_-32px_color-mix(in_oklab,var(--color-brand-purple)_45%,transparent)] ring-1 ring-brand-purple/10"
+    >
+      <header className="relative overflow-hidden border-b border-brand-purple/10 bg-brand-lavender/45 px-6 py-7 md:px-9 md:py-9">
+        <div aria-hidden className="absolute -right-12 -top-20 h-56 w-56 rounded-full border-[36px] border-brand-purple/[0.035]" />
+        <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+          <div className="max-w-2xl">
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-brand-purple">Lubin &amp; you</p>
+            <h2 className="mt-2 font-display text-3xl font-light leading-tight text-brand-purple-dark md:text-4xl">
+              Lubin Saved Memories
+            </h2>
+            <p className="mt-3 max-w-xl text-sm leading-6 text-brand-purple-dark/70">
+              The conversations, small discoveries and notes you want to find again. Health results and documents stay in their own tabs.
+            </p>
+          </div>
+          <Button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="h-11 shrink-0 rounded-xl bg-brand-purple px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-brand-purple-deep"
+          >
+            <BookmarkPlus className="h-4 w-4" /> Save a memory
+          </Button>
         </div>
-        <Button
-          type="button"
-          onClick={() => setAdding(true)}
-          className="h-auto rounded-full bg-brand-purple px-5 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-brand-purple-deep"
-        >
-          <BookmarkPlus className="h-4 w-4" /> Save a memory
-        </Button>
-      </div>
+      </header>
 
-      <div className="mt-5 flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search aria-hidden className="absolute left-3 top-3 h-4 w-4 text-brand-purple/60" />
-          <Input aria-label="Search memories" placeholder="Search memories" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); setOpenId(null); }} className="h-10 rounded-xl border-brand-purple/20 pl-9 pr-9 text-brand-purple-dark" />
-          {query && <Button variant="ghost" size="icon-sm" aria-label="Clear memory search" onClick={() => { setQuery(""); setPage(1); }} className="absolute right-1 top-1 text-brand-purple-dark"><X /></Button>}
+      <div className="px-5 pb-6 pt-6 md:px-9 md:pb-8">
+        <div className="flex flex-col gap-3 sm:flex-row">
+          <div className="relative min-w-0 flex-1">
+            <Search aria-hidden className="absolute left-4 top-3.5 h-4 w-4 text-brand-purple/60" />
+            <Input
+              aria-label="Search memories"
+              placeholder="Search by word, topic or source"
+              value={query}
+              onChange={(event) => { setQuery(event.target.value); setPage(1); setOpenId(null); }}
+              className="h-11 rounded-xl border-brand-purple/15 bg-background pl-11 pr-10 text-sm text-brand-purple-dark shadow-none placeholder:text-brand-purple-dark/45 focus-visible:ring-brand-purple/25"
+            />
+            {query && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                aria-label="Clear memory search"
+                onClick={() => { setQuery(""); setPage(1); }}
+                className="absolute right-1.5 top-1.5 text-brand-purple-dark hover:bg-brand-lavender"
+              >
+                <X />
+              </Button>
+            )}
+          </div>
+          <Button
+            variant="outline"
+            aria-pressed={pinnedOnly}
+            onClick={() => { setPinnedOnly(!pinnedOnly); setPage(1); setOpenId(null); }}
+            className={`h-11 shrink-0 rounded-xl border-brand-purple/15 px-4 shadow-none ${
+              pinnedOnly
+                ? "bg-brand-purple text-primary-foreground hover:bg-brand-purple-deep hover:text-primary-foreground"
+                : "bg-background text-brand-purple-dark hover:bg-brand-lavender/60"
+            }`}
+          >
+            <Pin className="h-4 w-4" /> Pinned only
+          </Button>
         </div>
-        <Button variant="outline" aria-pressed={pinnedOnly} onClick={() => { setPinnedOnly(!pinnedOnly); setPage(1); setOpenId(null); }} className={`h-10 shrink-0 rounded-xl border-brand-purple/20 ${pinnedOnly ? "bg-brand-purple text-primary-foreground hover:bg-brand-purple-deep hover:text-primary-foreground" : "text-brand-purple-dark"}`}><Pin /> Pinned</Button>
-      </div>
 
-      <div className="mt-5 flex flex-wrap gap-2" role="tablist">
-        {(["all", ...KINDS] as const).map((k) => {
-          const active = filter === k;
-          const count = k === "all" ? items.length : items.filter((i) => i.kind === k).length;
-          return (
-            <Button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => { setFilter(k); setPage(1); setOpenId(null); }}
-              variant="ghost"
-              className={`h-auto rounded-xl px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-                active
-                  ? "bg-brand-purple text-primary-foreground hover:bg-brand-purple-deep hover:text-primary-foreground"
-                  : "bg-brand-lavender/60 text-brand-purple-dark hover:bg-brand-lavender"
-              }`}
-            >
-              {k === "all" ? "All memories" : SAVED_KIND_LABELS[k]} <span className="opacity-70">{count}</span>
-            </Button>
-          );
-        })}
-      </div>
+        <div className="mt-6 overflow-x-auto border-b border-brand-purple/10" role="tablist" aria-label="Filter memories by type">
+          <div className="flex min-w-max gap-6">
+            {(["all", ...KINDS] as const).map((kind) => {
+              const active = filter === kind;
+              const count = kind === "all" ? items.length : items.filter((item) => item.kind === kind).length;
+              return (
+                <button
+                  key={kind}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => { setFilter(kind); setPage(1); setOpenId(null); }}
+                  className={`relative pb-3 text-sm font-semibold transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full ${
+                    active
+                      ? "text-brand-purple-dark after:bg-brand-purple"
+                      : "text-brand-purple-dark/50 after:bg-transparent hover:text-brand-purple-dark"
+                  }`}
+                >
+                  {kind === "all" ? "All memories" : SAVED_KIND_LABELS[kind]}
+                  <span className="ml-1.5 text-xs font-medium opacity-60">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
 
-      {shown.length === 0 && (
-        <p className="mt-6 py-8 text-center text-sm text-brand-purple-dark/60">
-          {items.length === 0 ? "No memories yet. When something in a chat feels worth keeping, ask Lubin to save it." : "No memories match your search or filters."}
-        </p>
-      )}
-      {visible.length > 0 && (
-        <ul className="mt-5 divide-y divide-brand-purple/10 overflow-hidden rounded-2xl ring-1 ring-brand-purple/10">
-          {visible.map((item) => (
-            <li key={item.id}>
-              <button type="button" onClick={() => setOpenId(item.id)} className="flex w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-brand-lavender/40">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="truncate text-sm font-semibold text-brand-purple-dark">{item.title}</span>
-                    {item.pinned && <span className="shrink-0 rounded-md bg-brand-lavender px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand-purple">Pinned</span>}
+        {shown.length === 0 && (
+          <div className="py-14 text-center">
+            <p className="font-display text-xl text-brand-purple-dark">Nothing to show here yet</p>
+            <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-brand-purple-dark/60">
+              {items.length === 0
+                ? "When something in a chat feels worth keeping, ask Lubin to save it."
+                : "Try another search or clear one of the filters."}
+            </p>
+          </div>
+        )}
+
+        {visible.length > 0 && (
+          <ul className="divide-y divide-brand-purple/10">
+            {visible.map((item) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  onClick={() => setOpenId(item.id)}
+                  className="group grid w-full gap-2 rounded-xl px-2 py-5 text-left transition-colors hover:bg-brand-lavender/35 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-4"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                      <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-brand-purple">
+                        {SAVED_KIND_SINGULAR[item.kind]}
+                      </span>
+                      {item.pinned && (
+                        <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold text-brand-purple-dark/65">
+                          <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand-purple" /> Pinned
+                        </span>
+                      )}
+                    </div>
+                    <h3 className="mt-1.5 text-base font-semibold leading-6 text-brand-purple-dark transition-colors group-hover:text-brand-purple">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1 line-clamp-2 max-w-3xl text-sm leading-6 text-brand-purple-dark/60">
+                      {item.summary}
+                    </p>
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-brand-purple-dark/60">{SAVED_KIND_SINGULAR[item.kind]} · {item.summary}</p>
-                </div>
-                <span className="shrink-0 text-xs text-brand-purple-dark/50">{when(item.savedAt)}</span>
-                <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-brand-purple/50" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
+                  <div className="flex items-center justify-between gap-4 sm:justify-end">
+                    <time className="whitespace-nowrap text-xs text-brand-purple-dark/50" dateTime={new Date(item.savedAt).toISOString()}>
+                      {when(item.savedAt)}
+                    </time>
+                    <ChevronRight aria-hidden className="h-4 w-4 text-brand-purple/45 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-purple" />
+                  </div>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {shown.length > 0 && (
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t border-brand-purple/10 pt-5">
+            <p role="status" className="text-xs text-brand-purple-dark/55">
+              {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, shown.length)} of {shown.length} memories
+            </p>
+            {pages > 1 && (
+              <nav aria-label="Memory pages" className="flex items-center gap-2">
+                <Button variant="outline" size="icon-sm" aria-label="Previous memories" disabled={currentPage === 1} onClick={() => changePage(currentPage - 1)} className="border-brand-purple/20 text-brand-purple-dark"><ChevronLeft /></Button>
+                <span className="min-w-16 text-center text-xs text-brand-purple-dark">{currentPage} / {pages}</span>
+                <Button variant="outline" size="icon-sm" aria-label="Next memories" disabled={currentPage === pages} onClick={() => changePage(currentPage + 1)} className="border-brand-purple/20 text-brand-purple-dark"><ChevronRight /></Button>
+              </nav>
+            )}
+          </div>
+        )}
+      </div>
+
       {openItem && <MemoryDetail item={openItem} onClose={() => setOpenId(null)} />}
-
-      {shown.length > 0 && <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-brand-purple/10 pt-4">
-        <p role="status" className="text-xs text-brand-purple-dark/65">{(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, shown.length)} of {shown.length} memories</p>
-        {pages > 1 && <nav aria-label="Memory pages" className="flex items-center gap-2">
-          <Button variant="outline" size="icon-sm" aria-label="Previous memories" disabled={currentPage === 1} onClick={() => changePage(currentPage - 1)} className="border-brand-purple/20 text-brand-purple-dark"><ChevronLeft /></Button>
-          <span className="min-w-16 text-center text-xs text-brand-purple-dark">{currentPage} / {pages}</span>
-          <Button variant="outline" size="icon-sm" aria-label="Next memories" disabled={currentPage === pages} onClick={() => changePage(currentPage + 1)} className="border-brand-purple/20 text-brand-purple-dark"><ChevronRight /></Button>
-        </nav>}
-      </div>}
-
       {adding && <SaveSheet onClose={() => setAdding(false)} />}
     </section>
   );
@@ -179,96 +254,146 @@ function SaveSheet({ onClose }: { onClose: () => void }) {
   const ok = title.trim().length > 1;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand-purple-dark/40 sm:items-center" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-label="Save a memory"
-        onClick={(e) => e.stopPropagation()}
-        className="w-full rounded-t-3xl bg-white p-6 shadow-xl sm:max-w-[480px] sm:rounded-3xl"
-      >
-        <div className="flex items-start justify-between">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-brand-purple/60">Health Passport</div>
-            <h4 className="font-display mt-1 text-xl text-brand-purple-dark">Save a memory</h4>
-          </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1 text-brand-purple-dark/60 hover:bg-brand-lavender">
-            <X className="h-5 w-5" />
-          </button>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className={`max-h-[92dvh] w-[calc(100%-2rem)] max-w-[580px] gap-0 overflow-y-auto rounded-[1.75rem] border-brand-purple/10 bg-card p-0 shadow-2xl ${dialogCloseStyles}`}>
+        <DialogHeader className="border-b border-brand-purple/10 bg-brand-lavender/45 px-6 py-7 text-left md:px-8">
+          <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-purple">Lubin Saved Memories</p>
+          <DialogTitle className="pr-10 font-display text-3xl font-light leading-tight text-brand-purple-dark">Save something worth remembering</DialogTitle>
+          <DialogDescription className="pt-1 text-sm leading-6 text-brand-purple-dark/65">
+            Keep a moment, a helpful idea or a note for later.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="px-6 py-6 md:px-8 md:py-7">
+          <fieldset>
+            <legend className="text-sm font-semibold text-brand-purple-dark">What kind of memory is this?</legend>
+            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
+              {KINDS.map((savedKind) => {
+                const active = kind === savedKind;
+                return (
+                  <button
+                    key={savedKind}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setKind(savedKind)}
+                    className={`rounded-xl border px-4 py-3.5 text-left transition-all ${
+                      active
+                        ? "border-brand-purple bg-brand-lavender/60 shadow-sm ring-1 ring-brand-purple/20"
+                        : "border-brand-purple/15 bg-background hover:border-brand-purple/35 hover:bg-brand-lavender/25"
+                    }`}
+                  >
+                    <span className="block text-sm font-semibold text-brand-purple-dark">{SAVED_KIND_SINGULAR[savedKind]}</span>
+                    <span className="mt-0.5 block text-xs leading-5 text-brand-purple-dark/55">{KIND_DESCRIPTIONS[savedKind]}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </fieldset>
+
+          <label className="mt-6 block text-sm font-semibold text-brand-purple-dark">
+            Give it a title
+            <input
+              value={title}
+              onChange={(event) => setTitle(event.target.value)}
+              placeholder="e.g. What helped me sleep better"
+              className="mt-2 h-12 w-full rounded-xl border border-brand-purple/15 bg-background px-4 text-sm font-normal text-brand-purple-dark outline-none placeholder:text-brand-purple-dark/40 focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/15"
+            />
+          </label>
+          <label className="mt-5 block text-sm font-semibold text-brand-purple-dark">
+            Add the details <span className="font-normal text-brand-purple-dark/50">(optional)</span>
+            <textarea
+              value={summary}
+              onChange={(event) => setSummary(event.target.value)}
+              rows={4}
+              placeholder="Write the part you want to remember…"
+              className="mt-2 w-full resize-none rounded-xl border border-brand-purple/15 bg-background px-4 py-3 text-sm font-normal leading-6 text-brand-purple-dark outline-none placeholder:text-brand-purple-dark/40 focus:border-brand-purple focus:ring-2 focus:ring-brand-purple/15"
+            />
+          </label>
+          <Button
+            type="button"
+            disabled={!ok}
+            onClick={() => {
+              saveToPassport({ kind, title: title.trim(), summary: summary.trim() || "Saved by you", source: "Added by you" });
+              toast.success("Saved to your Health Passport ✓");
+              onClose();
+            }}
+            className="mt-6 h-12 w-full rounded-xl bg-brand-purple text-sm font-semibold text-primary-foreground hover:bg-brand-purple-deep"
+          >
+            Save to my memories
+          </Button>
+          <p className="mt-3 text-center text-xs leading-5 text-brand-purple-dark/50">Only you can see this unless you choose to share it.</p>
         </div>
-        <p className="mt-2 text-sm text-brand-purple-dark/65">What would you like to keep?</p>
-        <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-5">
-          {KINDS.map((k) => {
-            const Icon = ICONS[k];
-            const active = kind === k;
-            return (
-              <button
-                key={k}
-                type="button"
-                onClick={() => setKind(k)}
-                className={`flex flex-col items-center gap-1.5 rounded-xl px-2 py-3 text-[11px] font-semibold transition-colors ${
-                  active ? "bg-brand-purple text-white hover:bg-brand-purple-deep" : "bg-brand-lavender/60 text-brand-purple-dark hover:bg-brand-lavender"
-                }`}
-              >
-                <Icon className="h-5 w-5" strokeWidth={1.75} />
-                {SAVED_KIND_SINGULAR[k]}
-              </button>
-            );
-          })}
-        </div>
-        <label className="mt-4 block text-sm font-semibold text-brand-purple-dark">
-          Title
-          <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. What helped me sleep better" className="mt-1.5 w-full rounded-xl border border-brand-purple/20 px-3.5 py-2.5 text-sm font-normal outline-none focus:border-brand-purple" />
-        </label>
-        <label className="mt-3 block text-sm font-semibold text-brand-purple-dark">
-          Details <span className="font-normal text-brand-purple-dark/50">(optional)</span>
-          <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={3} className="mt-1.5 w-full rounded-xl border border-brand-purple/20 px-3.5 py-2.5 text-sm font-normal outline-none focus:border-brand-purple" />
-        </label>
-        <button
-          type="button"
-          disabled={!ok}
-          onClick={() => {
-            saveToPassport({ kind, title: title.trim(), summary: summary.trim() || "Saved by you", source: "Added by you" });
-            toast.success("Saved to your Health Passport ✓");
-            onClose();
-          }}
-          className="mt-5 w-full rounded-full bg-brand-purple py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-purple-deep disabled:opacity-50"
-        >
-          Save memory
-        </button>
-        <p className="mt-3 text-center text-xs text-brand-purple-dark/50">Only you can see this unless you choose to share it.</p>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
 
 function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-brand-purple-dark/40 sm:items-center" onClick={onClose}>
-      <div role="dialog" aria-label={item.title} onClick={(e) => e.stopPropagation()} className="max-h-[85vh] w-full overflow-y-auto rounded-t-3xl bg-card p-6 shadow-xl sm:max-w-[520px] sm:rounded-3xl">
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <div className="text-[10px] font-bold uppercase tracking-widest text-brand-purple/60">{SAVED_KIND_SINGULAR[item.kind]} · {when(item.savedAt)}</div>
-            <h4 className="font-display mt-1 text-xl text-brand-purple-dark">{item.title}</h4>
-            <p className="mt-1 text-xs text-brand-purple-dark/50">{item.source}</p>
+    <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <DialogContent className={`max-h-[90dvh] w-[calc(100%-2rem)] max-w-[620px] gap-0 overflow-y-auto rounded-[1.75rem] border-brand-purple/10 bg-card p-0 shadow-2xl ${dialogCloseStyles}`}>
+        <DialogHeader className="relative overflow-hidden border-b border-brand-purple/10 bg-brand-lavender/45 px-6 py-8 text-left md:px-9 md:py-9">
+          <div aria-hidden className="absolute -bottom-16 -right-8 h-40 w-40 rounded-full border-[24px] border-brand-purple/[0.04]" />
+          <div className="relative">
+            <p className="pr-10 text-[10px] font-bold uppercase tracking-[0.18em] text-brand-purple">
+              {SAVED_KIND_SINGULAR[item.kind]} · {when(item.savedAt)}
+            </p>
+            <DialogTitle className="mt-3 pr-8 font-display text-3xl font-light leading-tight text-brand-purple-dark md:text-4xl">
+              {item.title}
+            </DialogTitle>
+            <DialogDescription className="mt-3 text-sm text-brand-purple-dark/60">{item.source}</DialogDescription>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="rounded-full p-1 text-brand-purple-dark/60 hover:bg-brand-lavender"><X className="h-5 w-5" /></button>
+        </DialogHeader>
+
+        <div className="px-6 py-7 md:px-9 md:py-8">
+          <p className="text-base leading-8 text-brand-purple-dark/85 md:text-lg">{item.summary}</p>
+
+          {item.highlights && item.highlights.length > 0 && (
+            <section className="mt-7 rounded-2xl bg-brand-lavender/45 p-5 md:p-6" aria-labelledby="memory-highlights">
+              <h5 id="memory-highlights" className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-purple">Worth remembering</h5>
+              <ul className="mt-4 space-y-3">
+                {item.highlights.map((highlight, index) => (
+                  <li key={highlight} className="flex gap-3 text-sm leading-6 text-brand-purple-dark/80">
+                    <span aria-hidden className="mt-0.5 w-5 shrink-0 font-display text-sm italic text-brand-purple">0{index + 1}</span>
+                    <span>{highlight}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {item.related && (
+            <Link
+              to="/my-health-passport"
+              search={{ tab: item.related.tab }}
+              onClick={onClose}
+              className="group mt-6 flex items-center justify-between gap-4 rounded-xl border border-brand-purple/15 px-4 py-3.5 text-sm font-semibold text-brand-purple transition-colors hover:border-brand-purple/30 hover:bg-brand-lavender/30 hover:text-brand-purple-deep"
+            >
+              {item.related.label}
+              <ArrowRight className="h-4 w-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+            </Link>
+          )}
         </div>
-        <p className="mt-4 text-sm leading-relaxed text-brand-purple-dark/80">{item.summary}</p>
-        {item.highlights && (
-          <ul className="mt-4 space-y-1.5 rounded-xl bg-brand-lavender/40 p-4 text-sm text-brand-purple-dark">
-            {item.highlights.map((h) => <li key={h} className="flex gap-2"><span className="text-brand-purple">•</span>{h}</li>)}
-          </ul>
-        )}
-        {item.related && (
-          <Link to="/my-health-passport" search={{ tab: item.related.tab }} onClick={onClose} className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-brand-purple hover:text-brand-purple-deep">
-            {item.related.label} <ArrowRight className="h-4 w-4" />
-          </Link>
-        )}
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button type="button" onClick={() => togglePinned(item.id)} className="rounded-full border border-brand-purple/20 px-3.5 py-1.5 text-xs font-semibold text-brand-purple-dark hover:bg-brand-lavender/60">{item.pinned ? "Unpin" : "Pin for next visit"}</button>
-          <button type="button" onClick={() => { removeSavedItem(item.id); toast("Removed from your memories"); onClose(); }} className="inline-flex items-center gap-1.5 rounded-full border border-brand-purple/20 px-3.5 py-1.5 text-xs font-semibold text-brand-purple-dark hover:bg-brand-lavender/60"><Trash2 className="h-3.5 w-3.5" /> Remove</button>
+
+        <div className="flex flex-col-reverse gap-3 border-t border-brand-purple/10 px-6 py-5 sm:flex-row sm:items-center sm:justify-between md:px-9">
+          <button
+            type="button"
+            onClick={() => { removeSavedItem(item.id); toast("Removed from your memories"); onClose(); }}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-brand-purple-dark/55 transition-colors hover:bg-destructive/10 hover:text-destructive"
+          >
+            <Trash2 className="h-4 w-4" /> Remove memory
+          </button>
+          <Button
+            type="button"
+            onClick={() => togglePinned(item.id)}
+            className={item.pinned
+              ? "h-10 rounded-xl border border-brand-purple/20 bg-background px-4 text-brand-purple-dark shadow-none hover:bg-brand-lavender/50"
+              : "h-10 rounded-xl bg-brand-purple px-4 text-primary-foreground hover:bg-brand-purple-deep"}
+          >
+            <Pin className="h-4 w-4" /> {item.pinned ? "Pinned for next visit" : "Pin for next visit"}
+          </Button>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

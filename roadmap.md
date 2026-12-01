@@ -1,5 +1,7 @@
 # Health Passport patient design
 
+- [x] Refine Lubin Saved Memories and its memory/save dialogs; verify desktop, phone and interactions.
+
 - [x] Move Lubin Saved Memories to a separate tab and verify navigation on desktop and phone.
 - [x] Present three compact, low-icon memory design options for selection.
 
