@@ -1,5 +1,7 @@
 # Health Passport patient design
 
+- [x] Match memory-button hover colors and simplify adding notes, saving and pinning; verify desktop and phone.
+
 - [x] Refine Lubin Saved Memories and its memory/save dialogs; verify desktop, phone and interactions.
 
 - [x] Move Lubin Saved Memories to a separate tab and verify navigation on desktop and phone.

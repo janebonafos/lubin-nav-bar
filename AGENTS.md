@@ -1,6 +1,6 @@
 # Architecture rules
 
-- Keep Saved Memories in its own Overview-area subtab, with search, pinned filtering and pagination over the existing browser-local store; this keeps the overview short without changing saving workflows.
+- Keep Saved Memories in its own Overview-area subtab, with search, pinned filtering and pagination over the existing browser-local store; this keeps the overview short. Manual additions create notes only and open the saved note after clearing list filters, so they cannot masquerade as chat-derived memories or disappear after saving.
 
 - Keep care-saving consent in one event-driven, browser-local prototype dialog triggered after shared account completion or explicit save actions, never route loads; keep optional uses in Privacy settings so declining does not block care.
 

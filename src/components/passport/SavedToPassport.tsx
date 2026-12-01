@@ -34,13 +34,6 @@ import {
 
 const KINDS = Object.keys(SAVED_KIND_LABELS) as SavedKind[];
 
-const KIND_DESCRIPTIONS: Record<SavedKind, string> = {
-  chat: "A conversation worth revisiting",
-  tip: "Something practical to try again",
-  support: "A person or service to contact",
-  note: "A thought or reminder for yourself",
-};
-
 function when(ts: number) {
   return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
@@ -99,15 +92,15 @@ export default function SavedToPassport() {
               Lubin Saved Memories
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-brand-purple-dark/70">
-              The conversations, small discoveries and notes you want to find again. Health results and documents stay in their own tabs.
+              Your saved chat moments, helpful ideas and personal notes.
             </p>
           </div>
           <Button
             type="button"
             onClick={() => setAdding(true)}
-            className="h-11 shrink-0 rounded-xl bg-brand-purple px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-brand-purple-deep"
+            className="h-11 shrink-0 rounded-xl bg-brand-purple-dark px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-brand-purple-deep"
           >
-            <BookmarkPlus className="h-4 w-4" /> Save a memory
+            <BookmarkPlus className="h-4 w-4" /> Add a note
           </Button>
         </div>
       </header>
@@ -141,11 +134,11 @@ export default function SavedToPassport() {
             onClick={() => { setPinnedOnly(!pinnedOnly); setPage(1); setOpenId(null); }}
             className={`h-11 shrink-0 rounded-xl border-brand-purple/15 px-4 shadow-none ${
               pinnedOnly
-                ? "bg-brand-purple text-primary-foreground hover:bg-brand-purple-deep hover:text-primary-foreground"
-                : "bg-background text-brand-purple-dark hover:bg-brand-lavender/60"
+                ? "bg-brand-purple-dark text-primary-foreground hover:bg-brand-purple-deep hover:text-primary-foreground"
+                : "bg-background text-brand-purple-dark hover:bg-brand-lavender hover:text-brand-purple-dark"
             }`}
           >
-            <Pin className="h-4 w-4" /> Pinned only
+            <Pin className="h-4 w-4" /> {pinnedOnly ? "Showing pinned" : "Pinned only"}
           </Button>
         </div>
 
@@ -155,13 +148,14 @@ export default function SavedToPassport() {
               const active = filter === kind;
               const count = kind === "all" ? items.length : items.filter((item) => item.kind === kind).length;
               return (
-                <button
+                <Button
+                  variant="ghost"
                   key={kind}
                   type="button"
                   role="tab"
                   aria-selected={active}
                   onClick={() => { setFilter(kind); setPage(1); setOpenId(null); }}
-                  className={`relative pb-3 text-sm font-semibold transition-colors after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full ${
+                  className={`relative h-auto rounded-none bg-transparent px-0 pt-0 pb-3 text-sm font-semibold shadow-none transition-colors hover:bg-transparent hover:text-brand-purple-dark after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:rounded-full ${
                     active
                       ? "text-brand-purple-dark after:bg-brand-purple"
                       : "text-brand-purple-dark/50 after:bg-transparent hover:text-brand-purple-dark"
@@ -169,7 +163,7 @@ export default function SavedToPassport() {
                 >
                   {kind === "all" ? "All memories" : SAVED_KIND_LABELS[kind]}
                   <span className="ml-1.5 text-xs font-medium opacity-60">{count}</span>
-                </button>
+                </Button>
               );
             })}
           </div>
@@ -180,7 +174,7 @@ export default function SavedToPassport() {
             <p className="font-display text-xl text-brand-purple-dark">Nothing to show here yet</p>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-brand-purple-dark/60">
               {items.length === 0
-                ? "When something in a chat feels worth keeping, ask Lubin to save it."
+                ? "No memories yet. Add a personal note to get started."
                 : "Try another search or clear one of the filters."}
             </p>
           </div>
@@ -190,10 +184,11 @@ export default function SavedToPassport() {
           <ul className="divide-y divide-brand-purple/10">
             {visible.map((item) => (
               <li key={item.id}>
-                <button
+                <Button
+                  variant="ghost"
                   type="button"
                   onClick={() => setOpenId(item.id)}
-                  className="group grid w-full gap-2 rounded-xl px-2 py-5 text-left transition-colors hover:bg-brand-lavender/35 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-4"
+                  className="group grid h-auto w-full whitespace-normal gap-2 rounded-xl px-2 py-5 text-left transition-colors hover:bg-brand-lavender/35 hover:text-brand-purple-dark sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center sm:gap-6 sm:px-4"
                 >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -219,7 +214,7 @@ export default function SavedToPassport() {
                     </time>
                     <ChevronRight aria-hidden className="h-4 w-4 text-brand-purple/45 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-purple" />
                   </div>
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -242,13 +237,19 @@ export default function SavedToPassport() {
       </div>
 
       {openItem && <MemoryDetail item={openItem} onClose={() => setOpenId(null)} />}
-      {adding && <SaveSheet onClose={() => setAdding(false)} />}
+      {adding && <SaveSheet onClose={() => setAdding(false)} onSaved={(item) => {
+        setQuery("");
+        setFilter("all");
+        setPinnedOnly(false);
+        setPage(1);
+        setAdding(false);
+        setOpenId(item.id);
+      }} />}
     </section>
   );
 }
 
-function SaveSheet({ onClose }: { onClose: () => void }) {
-  const [kind, setKind] = useState<SavedKind>("note");
+function SaveSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (item: SavedItem) => void }) {
   const [title, setTitle] = useState("");
   const [summary, setSummary] = useState("");
   const ok = title.trim().length > 1;
@@ -258,39 +259,14 @@ function SaveSheet({ onClose }: { onClose: () => void }) {
       <DialogContent className={`max-h-[92dvh] w-[calc(100%-2rem)] max-w-[580px] gap-0 overflow-y-auto rounded-[1.75rem] border-brand-purple/10 bg-card p-0 shadow-2xl ${dialogCloseStyles}`}>
         <DialogHeader className="border-b border-brand-purple/10 bg-brand-lavender/45 px-6 py-7 text-left md:px-8">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-purple">Lubin Saved Memories</p>
-          <DialogTitle className="pr-10 font-display text-3xl font-light leading-tight text-brand-purple-dark">Save something worth remembering</DialogTitle>
+          <DialogTitle className="pr-10 font-display text-3xl font-light leading-tight text-brand-purple-dark">Add a note</DialogTitle>
           <DialogDescription className="pt-1 text-sm leading-6 text-brand-purple-dark/65">
-            Keep a moment, a helpful idea or a note for later.
+            A thought, reminder or question you want to keep.
           </DialogDescription>
         </DialogHeader>
 
         <div className="px-6 py-6 md:px-8 md:py-7">
-          <fieldset>
-            <legend className="text-sm font-semibold text-brand-purple-dark">What kind of memory is this?</legend>
-            <div className="mt-3 grid gap-2.5 sm:grid-cols-2">
-              {KINDS.map((savedKind) => {
-                const active = kind === savedKind;
-                return (
-                  <button
-                    key={savedKind}
-                    type="button"
-                    aria-pressed={active}
-                    onClick={() => setKind(savedKind)}
-                    className={`rounded-xl border px-4 py-3.5 text-left transition-all ${
-                      active
-                        ? "border-brand-purple bg-brand-lavender/60 shadow-sm ring-1 ring-brand-purple/20"
-                        : "border-brand-purple/15 bg-background hover:border-brand-purple/35 hover:bg-brand-lavender/25"
-                    }`}
-                  >
-                    <span className="block text-sm font-semibold text-brand-purple-dark">{SAVED_KIND_SINGULAR[savedKind]}</span>
-                    <span className="mt-0.5 block text-xs leading-5 text-brand-purple-dark/55">{KIND_DESCRIPTIONS[savedKind]}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </fieldset>
-
-          <label className="mt-6 block text-sm font-semibold text-brand-purple-dark">
+          <label className="block text-sm font-semibold text-brand-purple-dark">
             Give it a title
             <input
               value={title}
@@ -313,15 +289,15 @@ function SaveSheet({ onClose }: { onClose: () => void }) {
             type="button"
             disabled={!ok}
             onClick={() => {
-              saveToPassport({ kind, title: title.trim(), summary: summary.trim() || "Saved by you", source: "Added by you" });
-              toast.success("Saved to your Health Passport ✓");
-              onClose();
+              const saved = saveToPassport({ kind: "note", title: title.trim(), summary: summary.trim(), source: "Written by you" });
+              toast.success("Note saved to Lubin Saved Memories");
+              onSaved(saved);
             }}
-            className="mt-6 h-12 w-full rounded-xl bg-brand-purple text-sm font-semibold text-primary-foreground hover:bg-brand-purple-deep"
+            className="mt-6 h-12 w-full rounded-xl bg-brand-purple-dark text-sm font-semibold text-primary-foreground hover:bg-brand-purple-deep"
           >
-            Save to my memories
+            Save note
           </Button>
-          <p className="mt-3 text-center text-xs leading-5 text-brand-purple-dark/50">Only you can see this unless you choose to share it.</p>
+          <Button variant="ghost" type="button" onClick={onClose} className="mt-2 w-full text-brand-purple-dark hover:bg-brand-lavender hover:text-brand-purple-dark">Cancel</Button>
         </div>
       </DialogContent>
     </Dialog>
@@ -376,21 +352,22 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
         </div>
 
         <div className="flex flex-col-reverse gap-3 border-t border-brand-purple/10 px-6 py-5 sm:flex-row sm:items-center sm:justify-between md:px-9">
-          <button
+          <Button
+            variant="ghost"
             type="button"
             onClick={() => { removeSavedItem(item.id); toast("Removed from your memories"); onClose(); }}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-brand-purple-dark/55 transition-colors hover:bg-destructive/10 hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" /> Remove memory
-          </button>
+          </Button>
           <Button
             type="button"
+            variant="outline"
+            aria-pressed={Boolean(item.pinned)}
             onClick={() => togglePinned(item.id)}
-            className={item.pinned
-              ? "h-10 rounded-xl border border-brand-purple/20 bg-background px-4 text-brand-purple-dark shadow-none hover:bg-brand-lavender/50"
-              : "h-10 rounded-xl bg-brand-purple px-4 text-primary-foreground hover:bg-brand-purple-deep"}
+            className="h-10 rounded-xl border-brand-purple-dark bg-brand-purple-dark px-4 text-primary-foreground hover:bg-brand-purple-deep hover:text-primary-foreground"
           >
-            <Pin className="h-4 w-4" /> {item.pinned ? "Pinned for next visit" : "Pin for next visit"}
+            <Pin className="h-4 w-4" /> {item.pinned ? "Unpin memory" : "Pin memory"}
           </Button>
         </div>
       </DialogContent>
