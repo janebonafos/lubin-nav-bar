@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowRight,
-  BookmarkPlus,
   ChevronLeft,
   ChevronRight,
   Pin,
@@ -100,7 +99,7 @@ export default function SavedToPassport() {
             onClick={() => setAdding(true)}
             className="h-11 shrink-0 rounded-xl bg-brand-purple-dark px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-brand-purple-deep"
           >
-            <BookmarkPlus className="h-4 w-4" /> Add a note
+            Add a note
           </Button>
         </div>
       </header>
