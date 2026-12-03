@@ -28,6 +28,7 @@ import {
   SAVED_KIND_SINGULAR,
   loadSavedItems,
   removeSavedItem,
+  sourceLabel,
   updateSavedItem,
   isInVisitQuestions,
   toggleVisitQuestion,
@@ -334,7 +335,7 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
             <DialogTitle className="mt-3 pr-8 font-display text-3xl font-light leading-tight text-brand-purple-dark md:text-4xl">
               {item.title}
             </DialogTitle>
-            <DialogDescription className="mt-3 text-sm text-brand-purple-dark/60">{item.source}</DialogDescription>
+            <DialogDescription className="mt-3 text-sm text-brand-purple-dark/60">{sourceLabel(item)}</DialogDescription>
           </div>
         </DialogHeader>
 

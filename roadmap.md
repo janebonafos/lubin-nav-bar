@@ -1,5 +1,7 @@
 # Health Passport patient design
 
+- [x] Label an edited memory "…edited by you", replace its text completely, and keep the dizziness safety note; verify with tests and preview.
+
 - [x] Match memory-button hover colors and simplify adding notes, saving and pinning; verify desktop and phone.
 
 - [x] Refine Lubin Saved Memories and its memory/save dialogs; verify desktop, phone and interactions.

@@ -19,6 +19,8 @@ export type SavedItem = {
   /** One line on when this helps. */
   whenToUse?: string;
   related?: { tab: RelatedTab; label: string };
+  /** True once she has saved her own edit of the words. */
+  editedByYou?: boolean;
 };
 
 export const SAVED_KIND_LABELS: Record<SavedKind, string> = {
@@ -34,6 +36,14 @@ export const SAVED_KIND_SINGULAR: Record<SavedKind, string> = {
   support: "Support contact",
   note: "Note to self",
 };
+
+const PERSONS_OWN_SOURCE = "Written by you";
+
+/** The line shown under a memory's title. Once she edits it, the words are hers. */
+export function sourceLabel(item: SavedItem): string {
+  if (!item.editedByYou || item.source === PERSONS_OWN_SOURCE) return item.source;
+  return `${item.source}, edited by you`;
+}
 
 const KEY = "lubin.passport.memories.v1";
 const EVENT = "lubin:passport:saved";
@@ -112,7 +122,8 @@ export function loadSavedItems(): SavedItem[] {
       const samples = new Map(sampleSavedItems().map((s) => [s.id, s]));
       return (JSON.parse(raw) as SavedItem[]).map((i) => {
         const s = samples.get(i.id);
-        const next = s && !i.steps && s.steps ? { ...i, steps: s.steps, whenToUse: s.whenToUse } : i;
+        // Never re-inject Lubin's original wording into a copy she has edited.
+        const next = s && !i.steps && s.steps && !i.editedByYou ? { ...i, steps: s.steps, whenToUse: s.whenToUse } : i;
         // The old "mention at next visit" line is now an explicit button.
         return next.highlights
           ? { ...next, highlights: next.highlights.filter((h) => h !== "Worth mentioning at your next visit") }
@@ -154,8 +165,17 @@ export function subscribeSavedItems(cb: () => void) {
   };
 }
 
+// Saving an edit replaces the stored words completely; no earlier version is kept.
 export function updateSavedItem(id: string, patch: Pick<SavedItem, "title" | "summary">) {
-  write(loadSavedItems().map((i) => (i.id === id ? { ...i, ...patch } : i)));
+  write(loadSavedItems().map((i) => (i.id === id ? { ...i, ...patch, editedByYou: true } : i)));
+  // A question she already added for her next visit must not keep the old wording.
+  const questions = loadVisitQuestions();
+  if (questions.some((q) => q.memoryId === id)) {
+    localStorage.setItem(
+      VISIT_KEY,
+      JSON.stringify(questions.map((q) => (q.memoryId === id ? { ...q, text: patch.title } : q))),
+    );
+  }
 }
 
 // Questions the patient chose to bring to their next visit. Browser-local only;
