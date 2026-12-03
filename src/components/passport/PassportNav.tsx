@@ -1,3 +1,5 @@
+import { Button } from "@/components/ui/button";
+
 export type PassportArea =
   | "overview"
   | "visits"
@@ -93,19 +95,20 @@ export function PassportSubNav<T extends string>({
       {options.map((option) => {
         const active = option.id === value;
         return (
-          <button
+          <Button
+            variant="ghost"
             key={option.id}
             type="button"
             onClick={() => onChange(option.id)}
             aria-pressed={active}
-            className={`inline-flex min-h-9 items-center rounded-lg border border-transparent px-5 py-1.5 text-[12.5px] transition-colors ${
+            className={`inline-flex h-auto min-h-11 items-center rounded-lg border border-transparent px-5 py-1.5 text-[12.5px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-purple ${
               active
                 ? "bg-white font-display font-semibold text-brand-purple-dark shadow-sm"
                 : "font-body font-medium text-brand-purple-dark/45 hover:bg-white/60 hover:text-brand-purple-dark"
             }`}
           >
             {option.label}
-          </button>
+          </Button>
         );
       })}
     </div>

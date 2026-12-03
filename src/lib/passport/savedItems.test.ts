@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   loadSavedItems,
+  memorySavedDate,
   sampleSavedItems,
   saveToPassport,
   canRecallMemory,
@@ -166,4 +167,16 @@ test("the breakfast medication example is removed from old and new lists", () =>
 test("caregiver and proxy pickers omit Parent or guardian", () => {
   assert.equal(RELATIONSHIP_OPTIONS.includes("Parent or guardian"), false);
   assert.equal(PROXY_RELATIONSHIPS.some((r) => r.label === "Parent or guardian"), false);
+});
+
+test("unreadable and missing dates do not crash memory display or invent dates", () => {
+  assert.equal(memorySavedDate("not-a-date"), null);
+  assert.equal(memorySavedDate(undefined), null);
+  assert.equal(memorySavedDate(null), null);
+  assert.equal(memorySavedDate(9e20), null);
+});
+
+test("older ISO dates and current numeric dates preserve the saved time", () => {
+  assert.equal(memorySavedDate("2026-12-01T00:00:00Z")?.toISOString(), "2026-12-01T00:00:00.000Z");
+  assert.equal(memorySavedDate(1796083200000)?.getTime(), 1796083200000);
 });

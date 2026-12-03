@@ -43,6 +43,9 @@ import EmbeddedChat from "@/components/EmbeddedChat";
 import { Overview, Progress } from "@/routes/my-health-passport";
 import HealthDetailsCard from "@/components/passport/HealthDetailsCard";
 import PassportHome from "@/components/passport/PassportHome";
+import SavedToPassport from "@/components/passport/SavedToPassport";
+import { PassportSubNav } from "@/components/passport/PassportNav";
+import { usePassportHolder } from "@/lib/passport/holder";
 import ClinicRecipientPreview from "@/components/passport/ClinicRecipientPreview";
 import ManageSharing from "@/components/passport/ManageSharing";
 import VisitsTimeline from "@/components/passport/VisitsTimeline";
@@ -154,6 +157,11 @@ function ProfilePage() {
   const [editing, setEditing] = useState<boolean>(false);
   const [savedFlash, setSavedFlash] = useState<boolean>(false);
   const [activeSection, setActiveSection] = useState<Section>("profile");
+  const [passportTab, setPassportTab] = useState<"overview" | "card" | "memories">("overview");
+  const holder = usePassportHolder();
+  useEffect(() => {
+    if (holder.isProxy && passportTab === "memories") setPassportTab("overview");
+  }, [holder.isProxy, passportTab]);
   /** Visit to select when a document's "Related visit" is tapped. */
   const [focusVisitId, setFocusVisitId] = useState<string | undefined>(undefined);
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
@@ -1259,7 +1267,17 @@ function ProfilePage() {
 
             {activeSection === "passport" && role === "client" && (
               <>
-                <PassportHome
+                <PassportSubNav
+                  value={passportTab}
+                  options={[
+                    { id: "overview", label: "Overview" },
+                    { id: "card", label: "Health card" },
+                    ...(!holder.isProxy ? [{ id: "memories" as const, label: "Lubin Saved Memories" }] : []),
+                  ]}
+                  onChange={setPassportTab}
+                />
+                {passportTab === "memories" && !holder.isProxy && <div className="mt-8"><SavedToPassport /></div>}
+                {passportTab === "overview" && <PassportHome
                   ownerName={displayName}
                   onNavigate={(destination) => {
                     if (destination === "share") setActiveSection("share");
@@ -1267,20 +1285,13 @@ function ProfilePage() {
                     else if (destination === "prescriptions") setActiveSection("prescriptions");
                     else if (destination === "records") setActiveSection("records");
                     else if (destination === "patterns") setActiveSection("discovery");
-                    else if (destination === "card" || destination === "details")
-                      window.setTimeout(
-                        () =>
-                          document
-                            .getElementById("passport-health-card")
-                            ?.scrollIntoView({ behavior: "smooth", block: "start" }),
-                        0,
-                      );
+                    else if (destination === "card" || destination === "details") setPassportTab("card");
                     else window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
-                />
-                <div id="passport-health-card" className="mt-8 scroll-mt-28">
+                />}
+                {passportTab !== "memories" && <div id="passport-health-card" className="mt-8 scroll-mt-28">
                   <HealthDetailsCard />
-                </div>
+                </div>}
               </>
             )}
 

@@ -1,5 +1,8 @@
 # Health Passport patient design
 
+- [x] Restore Saved Memories access in Profile and verify main Passport, keyboard and saving-off access.
+- [x] Reproduce and fix the Saved Memories error screen caused by unreadable saved dates; verify older entries and both Passport entry points.
+
 - [x] Update Memories reader, chat preview saving, guest/saving-off states, Privacy controls, consent copy and caregiver views from the uploaded brief; verify phone and desktop.
 
 - [x] Label an edited memory "…edited by you", replace its text completely, and keep the dizziness safety note; verify with tests and preview.

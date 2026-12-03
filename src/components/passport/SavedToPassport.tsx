@@ -30,6 +30,7 @@ import {
   SAVED_KIND_LABELS,
   SAVED_KIND_SINGULAR,
   loadSavedItems,
+  memorySavedDate,
   removeSavedItem,
   sourceLabel,
   setMemoryRecall,
@@ -46,7 +47,7 @@ import {
 const KINDS = Object.keys(SAVED_KIND_LABELS) as SavedKind[];
 
 function when(ts: number) {
-  return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  return memorySavedDate(ts)?.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) ?? "Date unavailable";
 }
 
 const dialogCloseStyles = "[&>button]:right-5 [&>button]:top-5 [&>button]:grid [&>button]:h-9 [&>button]:w-9 [&>button]:place-items-center [&>button]:rounded-full [&>button]:bg-background/80 [&>button]:text-brand-purple-dark [&>button]:opacity-100 [&>button]:shadow-sm [&>button]:transition-colors [&>button]:hover:bg-background";
@@ -78,7 +79,7 @@ export default function SavedToPassport() {
       (!pinnedOnly || item.pinned) &&
       (!term || [item.title, item.summary, item.source, ...(item.highlights ?? [])].join(" ").toLowerCase().includes(term))
     );
-    return [...list].sort((a, b) => b.savedAt - a.savedAt);
+    return [...list].sort((a, b) => (memorySavedDate(b.savedAt)?.getTime() ?? 0) - (memorySavedDate(a.savedAt)?.getTime() ?? 0));
   }, [items, filter, query, pinnedOnly]);
 
   const pageSize = 8;
@@ -228,7 +229,7 @@ export default function SavedToPassport() {
                     </p>
                   </div>
                   <div className="flex items-center justify-between gap-4 sm:justify-end">
-                    <time className="whitespace-nowrap text-xs text-brand-purple-dark/50" dateTime={new Date(item.savedAt).toISOString()}>
+                    <time className="whitespace-nowrap text-xs text-brand-purple-dark/50" {...(memorySavedDate(item.savedAt) ? { dateTime: memorySavedDate(item.savedAt)?.toISOString() } : {})}>
                       {when(item.savedAt)}
                     </time>
                     <ChevronRight aria-hidden className="h-4 w-4 text-brand-purple/45 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-purple" />

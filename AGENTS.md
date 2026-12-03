@@ -1,6 +1,6 @@
 # Architecture rules
 
-- Keep Saved Memories in its own Overview-area subtab, with search, pinned filtering and pagination over the existing browser-local store; this keeps the overview short. Manual additions create notes only and open the saved note after clearing list filters. Chat message saves use a shared editable preview and never retain a full transcript; the local consent/account state gates new memories and recall, while existing memories remain removable when saving is off.
+- Keep Saved Memories in its own Overview-area subtab at both Passport entry points, using the shared reader and subnavigation; this prevents Profile from omitting access. Keep search, pinned filtering and pagination over the existing browser-local store. Manual additions create notes only and open the saved note after clearing list filters. Chat message saves use a shared editable preview and never retain a full transcript; the local consent/account state gates new memories and recall, while existing memories remain removable when saving is off.
 
 - Keep care-saving consent in one event-driven, browser-local prototype dialog triggered after shared account completion or explicit save actions, never route loads; keep optional uses in Privacy settings so declining does not block care.
 

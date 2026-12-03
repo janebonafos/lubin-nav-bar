@@ -51,6 +51,14 @@ const KEY = "lubin.passport.memories.v1";
 const EVENT = "lubin:passport:saved";
 const day = 86_400_000;
 
+/** Older browser-local entries may have missing or string dates. Never invent a date. */
+export function memorySavedDate(value: unknown): Date | null {
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  if (value === "") return null;
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
 export function sampleSavedItems(now = Date.now()): SavedItem[] {
   return [
     {
