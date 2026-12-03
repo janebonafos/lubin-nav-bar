@@ -5,9 +5,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import { canSaveInformation, hasCareConsent, isProviderRole, PRIVACY_EVENT, storeCareConsent } from "@/lib/privacy/consent";
 
 const DETAILS = [
-  { label: "What gets saved", body: "Your chats and the health entries you add." },
+  { label: "What gets saved", body: "Your chats, the health entries you add, and the memories you choose to save." },
   { label: "Who can see it", body: "Only you, unless you choose to share something with a provider." },
-  { label: "Research and AI training", body: "Separate, optional choices in Settings → Privacy. Both start off, and saying no never limits your care." },
+  { label: "Research", body: "An optional choice in Settings → Privacy. It starts off, and saying no never limits your care." },
   { label: "Change your mind", body: "Turn saving off anytime in Settings → Privacy." },
 ];
 

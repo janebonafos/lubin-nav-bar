@@ -1,6 +1,7 @@
 // Prototype-only: "Lubin Saved Memories" — personal, non-clinical moments a person
 // asked Lubin to keep. Scores, prescriptions and documents live in their own
 // Passport tabs; a memory may link there via `related`. Browser-local.
+import { canSaveMemories, hasCareConsent, isMemoryGuest } from "@/lib/privacy/consent";
 export type SavedKind = "chat" | "tip" | "support" | "note";
 
 export type RelatedTab = "progress" | "medications" | "records" | "visits";
@@ -21,6 +22,7 @@ export type SavedItem = {
   related?: { tab: RelatedTab; label: string };
   /** True once she has saved her own edit of the words. */
   editedByYou?: boolean;
+  bringUpInChats?: boolean;
 };
 
 export const SAVED_KIND_LABELS: Record<SavedKind, string> = {
@@ -80,21 +82,6 @@ export function sampleSavedItems(now = Date.now()): SavedItem[] {
       whenToUse: "In bed when your mind is racing, or any time you feel tense. If you feel dizzy, stop and breathe normally.",
     },
     {
-      id: "m-tip-2",
-      kind: "tip",
-      title: "Take your morning dose with breakfast",
-      summary: "Lubin suggested eating something first, since the nausea eased on days you did.",
-      source: "Tip from Lubin",
-      savedAt: now - 5 * day,
-      steps: [
-        "Have a small breakfast first, even toast or a banana.",
-        "Take your morning dose with water during or right after eating.",
-        "Note in Lubin how your stomach feels later that morning.",
-      ],
-      whenToUse: "Every morning you take this medication. Ask your doctor before changing when you take it.",
-      related: { tab: "medications", label: "View your medications" },
-    },
-    {
       id: "m-support-1",
       kind: "support",
       title: "Sleep support near you",
@@ -114,13 +101,15 @@ export function sampleSavedItems(now = Date.now()): SavedItem[] {
 }
 
 export function loadSavedItems(): SavedItem[] {
-  if (typeof window === "undefined") return [];
+  if (typeof window === "undefined" || isMemoryGuest()) return [];
   try {
     const raw = localStorage.getItem(KEY);
     if (raw) {
       // Fill in guidance added to the sample tips after a copy was stored.
       const samples = new Map(sampleSavedItems().map((s) => [s.id, s]));
-      return (JSON.parse(raw) as SavedItem[]).map((i) => {
+      const stored = (JSON.parse(raw) as SavedItem[]).filter((i) => i.id !== "m-tip-2");
+      if (stored.length !== (JSON.parse(raw) as SavedItem[]).length) localStorage.setItem(KEY, JSON.stringify(stored));
+      return stored.map((i) => {
         const s = samples.get(i.id);
         // Never re-inject Lubin's original wording into a copy she has edited.
         const next = s && !i.steps && s.steps && !i.editedByYou ? { ...i, steps: s.steps, whenToUse: s.whenToUse } : i;
@@ -131,6 +120,7 @@ export function loadSavedItems(): SavedItem[] {
       });
     }
   } catch {}
+  if (!canSaveMemories()) return [];
   const seed = sampleSavedItems();
   localStorage.setItem(KEY, JSON.stringify(seed));
   return seed;
@@ -142,13 +132,23 @@ function write(items: SavedItem[]) {
 }
 
 export function saveToPassport(item: Omit<SavedItem, "id" | "savedAt">): SavedItem {
-  const next: SavedItem = { ...item, id: `s-${Date.now()}`, savedAt: Date.now() };
+  if (!canSaveMemories()) throw new Error("Turn on saving and sign in to save memories.");
+  const next: SavedItem = { ...item, highlights: (item.highlights ?? []).filter((point) => point.trim()).slice(0, 3), bringUpInChats: true, id: `s-${crypto.randomUUID()}`, savedAt: Date.now() };
   write([next, ...loadSavedItems()]);
   return next;
 }
 
 export function removeSavedItem(id: string) {
   write(loadSavedItems().filter((i) => i.id !== id));
+  localStorage.setItem(VISIT_KEY, JSON.stringify(loadVisitQuestions().filter((q) => q.memoryId !== id)));
+}
+
+export function setMemoryRecall(id: string, enabled: boolean) {
+  write(loadSavedItems().map((item) => item.id === id ? { ...item, bringUpInChats: enabled } : item));
+}
+
+export function canRecallMemory(item: SavedItem): boolean {
+  return !isMemoryGuest() && hasCareConsent() && item.bringUpInChats !== false;
 }
 
 export function togglePinned(id: string) {
@@ -166,7 +166,7 @@ export function subscribeSavedItems(cb: () => void) {
 }
 
 // Saving an edit replaces the stored words completely; no earlier version is kept.
-export function updateSavedItem(id: string, patch: Pick<SavedItem, "title" | "summary">) {
+export function updateSavedItem(id: string, patch: Pick<SavedItem, "title" | "summary"> & { highlights?: string[] }) {
   write(loadSavedItems().map((i) => (i.id === id ? { ...i, ...patch, editedByYou: true } : i)));
   // A question she already added for her next visit must not keep the old wording.
   const questions = loadVisitQuestions();

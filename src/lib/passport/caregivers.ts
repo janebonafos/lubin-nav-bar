@@ -28,7 +28,6 @@ const ACTING_KEY = "lubin.passportActingAs";
 export const CAREGIVERS_EVENT = "lubin:passport-caregivers";
 
 export const RELATIONSHIP_OPTIONS = [
-  "Parent or guardian",
   "Adult child",
   "Spouse or partner",
   "Sibling",

@@ -216,6 +216,7 @@ function PassportPage() {
   // the account holder's, when they registered on someone else's behalf.
   const holder = usePassportHolder();
   const detailsName = holder.isProxy ? holder.firstName : null;
+  useEffect(() => { if (holder.isProxy && tab === "memories") setTab("home"); }, [holder.isProxy, tab]);
 
   const openAuth = (mode: AuthMode = "signup") => setAuthMode(mode);
   const [hasInProgress, setHasInProgress] = useState(false);
@@ -354,7 +355,7 @@ function PassportPage() {
             options={[
               { id: "home", label: "Overview" },
               { id: "details", label: detailsName ? `${detailsName}'s health card` : "Health card" },
-              { id: "memories", label: "Lubin Saved Memories" },
+              ...(!holder.isProxy ? [{ id: "memories", label: "Lubin Saved Memories" }] : []),
             ]}
             onChange={(id) => setTab(id as typeof tab)}
           />
@@ -396,7 +397,7 @@ function PassportPage() {
 
         {/* Tab content */}
         <div className="mt-8">
-          {tab === "memories" && <SavedToPassport />}
+          {tab === "memories" && !holder.isProxy && <SavedToPassport />}
           {tab === "home" && !forceEmpty && holder.isProxy && (
             <PassportHolderPanel holder={holder} compact />
           )}

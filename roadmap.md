@@ -1,5 +1,7 @@
 # Health Passport patient design
 
+- [x] Update Memories reader, chat preview saving, guest/saving-off states, Privacy controls, consent copy and caregiver views from the uploaded brief; verify phone and desktop.
+
 - [x] Label an edited memory "…edited by you", replace its text completely, and keep the dizziness safety note; verify with tests and preview.
 
 - [x] Match memory-button hover colors and simplify adding notes, saving and pinning; verify desktop and phone.

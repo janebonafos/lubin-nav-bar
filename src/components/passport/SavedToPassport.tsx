@@ -22,13 +22,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { hasCareConsent } from "@/lib/privacy/consent";
+import { hasCareConsent, isMemoryGuest, PRIVACY_CHANGED } from "@/lib/privacy/consent";
+import { Switch } from "@/components/ui/switch";
+import MemoryPointsEditor from "./MemoryPointsEditor";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter } from "@/components/ui/alert-dialog";
 import {
   SAVED_KIND_LABELS,
   SAVED_KIND_SINGULAR,
   loadSavedItems,
   removeSavedItem,
   sourceLabel,
+  setMemoryRecall,
   updateSavedItem,
   isInVisitQuestions,
   toggleVisitQuestion,
@@ -55,11 +59,16 @@ export default function SavedToPassport() {
   const [query, setQuery] = useState("");
   const [pinnedOnly, setPinnedOnly] = useState(false);
   const [page, setPage] = useState(1);
+  const [guest, setGuest] = useState(true);
+  const [savingOn, setSavingOn] = useState(false);
 
   useEffect(() => {
-    const refresh = () => setItems(loadSavedItems());
+    const refresh = () => { setItems(loadSavedItems()); setGuest(isMemoryGuest()); setSavingOn(hasCareConsent()); };
     refresh();
-    return subscribeSavedItems(refresh);
+    const stop = subscribeSavedItems(refresh);
+    window.addEventListener(PRIVACY_CHANGED, refresh);
+    window.addEventListener("lubin:auth-change", refresh);
+    return () => { stop(); window.removeEventListener(PRIVACY_CHANGED, refresh); window.removeEventListener("lubin:auth-change", refresh); };
   }, []);
 
   const shown = useMemo(() => {
@@ -99,11 +108,12 @@ export default function SavedToPassport() {
               Lubin Saved Memories
             </h2>
             <p className="mt-3 max-w-xl text-sm leading-6 text-brand-purple-dark/70">
-              Your saved chat moments, helpful ideas and personal notes.
+              Things you chose to save from your chats, plus your own notes. Only you can see these.
             </p>
           </div>
           <Button
             type="button"
+            disabled={guest || !savingOn}
             onClick={() => setAdding(true)}
             className="h-11 shrink-0 rounded-xl bg-brand-purple-dark px-5 text-sm font-semibold text-primary-foreground shadow-sm hover:bg-brand-purple-deep"
           >
@@ -113,6 +123,8 @@ export default function SavedToPassport() {
       </header>
 
       <div className="px-5 pb-6 pt-6 md:px-9 md:pb-8">
+        {guest && <div className="mb-6 border-b border-brand-purple/15 pb-5"><p className="text-sm leading-6 text-brand-purple-dark">Sign in to keep memories. Nothing is saved for guests.</p><Button asChild variant="link" className="mt-2 h-auto p-0 text-brand-purple-dark"><Link to="/my-health-passport" search={{ auth: "signin", tab: "memories" }}>Sign in</Link></Button></div>}
+        {!guest && !savingOn && <div role="status" className="mb-6 rounded-lg bg-brand-lavender/45 p-4 text-sm leading-6 text-brand-purple-dark">Saving is off, so nothing new is added. Your saved memories stay here until you delete them. Lubin won't bring them up in chats while saving is off. <Link to="/settings/privacy" className="font-semibold underline">Privacy settings</Link></div>}
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="relative min-w-0 flex-1">
             <Search aria-hidden className="absolute left-4 top-3.5 h-4 w-4 text-brand-purple/60" />
@@ -176,12 +188,12 @@ export default function SavedToPassport() {
           </div>
         </div>
 
-        {shown.length === 0 && (
+        {!guest && shown.length === 0 && (
           <div className="py-14 text-center">
             <p className="font-display text-xl text-brand-purple-dark">Nothing to show here yet</p>
             <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-brand-purple-dark/60">
               {items.length === 0
-                ? "No memories yet. Add a personal note to get started."
+                ? "Nothing saved yet. Save a moment from a chat, or add a note of your own."
                 : "Try another search or clear one of the filters."}
             </p>
           </div>
@@ -263,7 +275,7 @@ function SaveSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (item: 
 
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className={`max-h-[92dvh] w-[calc(100%-2rem)] max-w-[580px] gap-0 overflow-y-auto rounded-[1.75rem] border-brand-purple/10 bg-card p-0 shadow-2xl ${dialogCloseStyles}`}>
+      <DialogContent className={`z-[10000] max-h-[92dvh] w-[calc(100%-2rem)] max-w-[580px] gap-0 overflow-y-auto rounded-[1.75rem] border-brand-purple/10 bg-card p-0 shadow-2xl ${dialogCloseStyles}`}>
         <DialogHeader className="border-b border-brand-purple/10 bg-brand-lavender/45 px-6 py-7 text-left md:px-8">
           <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-purple">Lubin Saved Memories</p>
           <DialogTitle className="pr-10 font-display text-3xl font-light leading-tight text-brand-purple-dark">Add a note</DialogTitle>
@@ -296,9 +308,11 @@ function SaveSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (item: 
             type="button"
             disabled={!ok}
             onClick={() => {
-              const saved = saveToPassport({ kind: "note", title: title.trim(), summary: summary.trim(), source: "Written by you" });
-              toast.success("Note saved to Lubin Saved Memories");
-              onSaved(saved);
+              try {
+                const saved = saveToPassport({ kind: "note", title: title.trim(), summary: summary.trim(), source: "Written by you" });
+                toast.success("Saved to Lubin Saved Memories");
+                onSaved(saved);
+              } catch { toast.error("Saving is off. Turn it on in Privacy settings to add a note."); }
             }}
             className="mt-6 h-12 w-full rounded-xl bg-brand-purple-dark text-sm font-semibold text-primary-foreground hover:bg-brand-purple-deep"
           >
@@ -315,17 +329,21 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
   const [editing, setEditing] = useState(false);
   const [title, setTitle] = useState(item.title);
   const [summary, setSummary] = useState(item.summary);
+  const [points, setPoints] = useState(item.highlights ?? []);
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [inVisit, setInVisit] = useState(false);
   const [consented, setConsented] = useState(false);
   useEffect(() => {
     setInVisit(isInVisitQuestions(item.id));
-    setConsented(hasCareConsent());
+    const refresh = () => setConsented(hasCareConsent());
+    refresh(); window.addEventListener(PRIVACY_CHANGED, refresh);
+    return () => window.removeEventListener(PRIVACY_CHANGED, refresh);
   }, [item.id]);
   // Progress only holds mood checks saved after the person turned saving on.
   const showRelated = item.related && (item.related.tab !== "progress" || consented);
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
-      <DialogContent className={`max-h-[90dvh] w-[calc(100%-2rem)] max-w-[620px] gap-0 overflow-y-auto rounded-[1.75rem] border-brand-purple/10 bg-card p-0 shadow-2xl ${dialogCloseStyles}`}>
+      <DialogContent className={`z-[10000] max-h-[90dvh] w-[calc(100%-2rem)] max-w-[620px] gap-0 overflow-y-auto rounded-[1.75rem] border-brand-purple/10 bg-card p-0 shadow-2xl ${dialogCloseStyles}`}>
         <DialogHeader className="relative overflow-hidden border-b border-brand-purple/10 bg-brand-lavender/45 px-6 py-8 text-left md:px-9 md:py-9">
           <div aria-hidden className="absolute -bottom-16 -right-8 h-40 w-40 rounded-full border-[24px] border-brand-purple/[0.04]" />
           <div className="relative">
@@ -348,9 +366,10 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
               <label className="block text-xs font-semibold text-brand-purple-dark/70">Details
                 <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={4} className="mt-1.5 w-full rounded-xl border border-brand-purple/20 bg-background px-3 py-2.5 text-base leading-7 text-brand-purple-dark focus:outline-none focus:ring-2 focus:ring-brand-purple/30" />
               </label>
+              <MemoryPointsEditor points={points} onChange={setPoints} />
               <div className="flex justify-end gap-2">
-                <Button type="button" variant="ghost" onClick={() => { setTitle(item.title); setSummary(item.summary); setEditing(false); }} className="rounded-xl text-brand-purple-dark hover:bg-brand-lavender hover:text-brand-purple-dark">Cancel</Button>
-                <Button type="button" disabled={!title.trim() || !summary.trim()} onClick={() => { updateSavedItem(item.id, { title: title.trim(), summary: summary.trim() }); setEditing(false); toast.success("Memory updated"); }} className="rounded-xl bg-brand-purple-dark text-primary-foreground hover:bg-brand-purple-deep">Save changes</Button>
+                <Button type="button" variant="ghost" onClick={() => { setTitle(item.title); setSummary(item.summary); setPoints(item.highlights ?? []); setEditing(false); }} className="rounded-xl text-brand-purple-dark hover:bg-brand-lavender hover:text-brand-purple-dark">Cancel</Button>
+                <Button type="button" disabled={!title.trim() || (item.kind !== "note" && !summary.trim())} onClick={() => { updateSavedItem(item.id, { title: title.trim(), summary: summary.trim(), highlights: points.map((p) => p.trim()).filter(Boolean).slice(0, 3) }); setEditing(false); toast.success("Memory updated"); }} className="rounded-xl bg-brand-purple-dark text-primary-foreground hover:bg-brand-purple-deep">Save changes</Button>
               </div>
             </div>
           ) : (
@@ -378,9 +397,9 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
             </div>
           )}
 
-          {item.highlights && item.highlights.length > 0 && (
+          {!editing && item.highlights && item.highlights.length > 0 && (
             <section className="mt-7 rounded-2xl bg-brand-lavender/45 p-5 md:p-6" aria-labelledby="memory-highlights">
-              <h5 id="memory-highlights" className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-purple">Worth remembering</h5>
+              <h5 id="memory-highlights" className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-purple">Points to remember</h5>
               <ul className="mt-4 space-y-3">
                 {item.highlights.map((highlight, index) => (
                   <li key={highlight} className="flex gap-3 text-sm leading-6 text-brand-purple-dark/80">
@@ -392,6 +411,10 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
             </section>
           )}
 
+          <div className="mt-6 flex items-center justify-between gap-4 border-t border-brand-purple/15 pt-5">
+            <div><label htmlFor="memory-recall" className="text-sm font-semibold text-brand-purple-dark">Lubin can bring this up in chats</label>{!consented && <p className="mt-1 text-xs text-brand-purple-dark/65">Paused while saving is off.</p>}</div>
+            <Switch id="memory-recall" checked={item.bringUpInChats !== false} disabled={!consented} onCheckedChange={(enabled) => setMemoryRecall(item.id, enabled)} className="shrink-0 data-[state=checked]:bg-brand-purple-dark" />
+          </div>
           {item.kind === "chat" && (
             <Button
               type="button"
@@ -427,7 +450,7 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
           <Button
             variant="ghost"
             type="button"
-            onClick={() => { removeSavedItem(item.id); toast("Removed from your memories"); onClose(); }}
+            onClick={() => setConfirmRemove(true)}
             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-brand-purple-dark/55 transition-colors hover:bg-destructive/10 hover:text-destructive"
           >
             <Trash2 className="h-4 w-4" /> Remove memory
@@ -452,6 +475,12 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
             <Pin className="h-4 w-4" /> {item.pinned ? "Unpin memory" : "Pin memory"}
           </Button>
         </div>
+        <AlertDialog open={confirmRemove} onOpenChange={setConfirmRemove}>
+          <AlertDialogContent className="z-[10002] w-[calc(100%-2rem)] border-brand-purple/15 bg-card text-brand-purple-dark">
+            <AlertDialogHeader><AlertDialogTitle>Remove this memory for good?</AlertDialogTitle><AlertDialogDescription>This can't be undone.</AlertDialogDescription></AlertDialogHeader>
+            <AlertDialogFooter><Button variant="outline" onClick={() => setConfirmRemove(false)} className="border-brand-purple/20 text-brand-purple-dark hover:bg-brand-lavender">Keep</Button><Button onClick={() => { removeSavedItem(item.id); toast.success("Memory removed"); onClose(); }} className="bg-brand-purple-dark text-primary-foreground hover:bg-brand-purple-deep">Remove</Button></AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </DialogContent>
     </Dialog>
   );

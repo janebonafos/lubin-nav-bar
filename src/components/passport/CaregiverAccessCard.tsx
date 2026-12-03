@@ -1,12 +1,10 @@
 // "Someone else can manage this" — lets the passport owner invite a parent,
 // adult child, partner or care coordinator, choose how much access they get,
 // and switch into managing-on-behalf mode.
+import { Button } from "@/components/ui/button";
 import { useEffect, useMemo, useState } from "react";
 import {
-  Check,
-  Eye,
   Mail,
-  Pencil,
   ShieldCheck,
   Trash2,
   UserPlus,
@@ -14,7 +12,6 @@ import {
 } from "lucide-react";
 import {
   RELATIONSHIP_OPTIONS,
-  ROLE_META,
   inviteCaregiver,
   loadActingAs,
   loadCaregivers,
@@ -22,13 +19,11 @@ import {
   revokeCaregiver,
   setActingAs,
   subscribeCaregivers,
-  updateCaregiverRole,
   type Caregiver,
-  type CaregiverRole,
 } from "@/lib/passport/caregivers";
 
 const inputBase =
-  "w-full rounded-xl border border-brand-purple/15 bg-white px-3 py-2.5 text-sm text-brand-purple-dark placeholder:text-brand-purple-dark/35 outline-none transition focus:border-brand-purple/40 focus:ring-2 focus:ring-brand-purple/15";
+  "w-full rounded-xl border border-brand-purple/15 bg-card px-3 py-2.5 text-sm text-brand-purple-dark placeholder:text-brand-purple-dark/35 outline-none transition focus:border-brand-purple/40 focus:ring-2 focus:ring-brand-purple/15";
 
 function initials(name: string) {
   return name
@@ -50,7 +45,6 @@ export default function CaregiverAccessCard({
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [relationship, setRelationship] = useState(RELATIONSHIP_OPTIONS[0]);
-  const [role, setRole] = useState<CaregiverRole>("manage");
   const [justInvited, setJustInvited] = useState<string | null>(null);
 
   useEffect(() => {
@@ -71,17 +65,16 @@ export default function CaregiverAccessCard({
 
   function submit() {
     if (!canSubmit) return;
-    const created = inviteCaregiver({ name, email, relationship, role });
+    const created = inviteCaregiver({ name, email, relationship, role: "manage" });
     setJustInvited(created.name);
     setName("");
     setEmail("");
     setRelationship(RELATIONSHIP_OPTIONS[0]);
-    setRole("manage");
     setFormOpen(false);
   }
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-brand-purple/12 bg-white shadow-[0_18px_50px_-30px_rgba(126,107,175,0.35)]">
+    <section className="overflow-hidden rounded-3xl border border-brand-purple/12 bg-card shadow-[0_18px_50px_-30px_rgba(126,107,175,0.35)]">
       <div className="flex flex-wrap items-start justify-between gap-4 px-6 pt-6 pb-5 md:px-8 md:pt-8">
         <div className="max-w-2xl">
           <span className="inline-flex items-center gap-1.5 rounded-lg bg-brand-purple/10 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-purple">
@@ -93,18 +86,17 @@ export default function CaregiverAccessCard({
           <p className="mt-2 text-sm leading-relaxed text-brand-purple-dark/65">
             A parent, adult child, partner or care coordinator can keep{" "}
             {ownerLabel === "you" ? "your" : `${ownerLabel}'s`} details up to date
-            and answer what providers ask. You choose how much they can do, and
-            you can remove access at any time.
+            and answer what providers ask. You can remove access at any time.
           </p>
         </div>
-        <button
+        <Button
           type="button"
           onClick={() => setFormOpen((v) => !v)}
-          className="inline-flex items-center gap-2 rounded-lg bg-brand-purple px-5 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-10px_rgba(126,107,175,0.8)]"
+          className="inline-flex items-center gap-2 rounded-lg bg-brand-purple px-5 py-2.5 text-sm font-semibold text-primary-foreground shadow-[0_10px_24px_-10px_rgba(126,107,175,0.8)]"
         >
           {formOpen ? "Close" : "Invite someone"}
           <UserPlus className="h-4 w-4" />
-        </button>
+        </Button>
       </div>
 
       {activeCaregiver && (
@@ -117,13 +109,13 @@ export default function CaregiverAccessCard({
             {ownerLabel === "you" ? "your" : `${ownerLabel}'s`} behalf. Providers
             see who filled each answer in.
           </p>
-          <button
+          <Button
             type="button"
             onClick={() => setActingAs(null)}
-            className="rounded-lg border border-brand-purple/25 bg-white px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
+            className="rounded-lg border border-brand-purple/25 bg-card px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
           >
             Stop managing
-          </button>
+          </Button>
         </div>
       )}
 
@@ -136,7 +128,7 @@ export default function CaregiverAccessCard({
       )}
 
       {formOpen && (
-        <div className="mx-6 mb-6 rounded-2xl border border-brand-purple/15 bg-[#FAF7FE] p-5 md:mx-8">
+        <div className="mx-6 mb-6 rounded-2xl border border-brand-purple/15 bg-brand-lavender/40 p-5 md:mx-8">
           <div className="grid gap-4 md:grid-cols-2">
             <label className="block">
               <span className="mb-1.5 block text-[13px] font-medium text-brand-purple-dark/80">
@@ -179,44 +171,15 @@ export default function CaregiverAccessCard({
             </label>
           </div>
 
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {(Object.keys(ROLE_META) as CaregiverRole[]).map((key) => {
-              const meta = ROLE_META[key];
-              const selected = role === key;
-              const Icon = key === "manage" ? Pencil : Eye;
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => setRole(key)}
-                  className={`rounded-2xl border p-4 text-left transition ${
-                    selected
-                      ? "border-brand-purple bg-white ring-2 ring-brand-purple/20"
-                      : "border-brand-purple/15 bg-white/70 hover:border-brand-purple/30"
-                  }`}
-                >
-                  <span className="flex items-center gap-2 text-sm font-semibold text-brand-purple-dark">
-                    <Icon className="h-4 w-4 text-brand-purple" />
-                    {meta.label}
-                    {selected && <Check className="ml-auto h-4 w-4 text-brand-purple" />}
-                  </span>
-                  <p className="mt-1.5 text-[12.5px] leading-relaxed text-brand-purple-dark/60">
-                    {meta.blurb}
-                  </p>
-                </button>
-              );
-            })}
-          </div>
-
           <div className="mt-5 flex flex-wrap items-center gap-3">
-            <button
+            <Button
               type="button"
               disabled={!canSubmit}
               onClick={submit}
-              className="inline-flex items-center gap-2 rounded-lg bg-brand-purple px-5 py-2.5 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-purple px-5 py-2.5 text-sm font-semibold text-primary-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               Send invite <Mail className="h-4 w-4" />
-            </button>
+            </Button>
             <p className="text-[12px] text-brand-purple-dark/55">
               They'll confirm by email before they see anything.
             </p>
@@ -256,49 +219,38 @@ export default function CaregiverAccessCard({
                 {c.status === "active" ? "Access active" : "Invite sent"}
               </span>
 
-              <select
-                value={c.role}
-                onChange={(e) =>
-                  updateCaregiverRole(c.id, e.target.value as CaregiverRole)
-                }
-                className="rounded-lg border border-brand-purple/20 bg-white px-3 py-1.5 text-[12px] font-semibold text-brand-purple-dark outline-none"
-              >
-                <option value="view">{ROLE_META.view.label}</option>
-                <option value="manage">{ROLE_META.manage.label}</option>
-              </select>
-
               {c.status === "invited" ? (
-                <button
+                <Button
                   type="button"
                   onClick={() => markCaregiverAccepted(c.id)}
-                  className="rounded-lg border border-brand-purple/25 bg-white px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
+                  className="rounded-lg border border-brand-purple/25 bg-card px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
                 >
                   Mark as accepted
-                </button>
+                </Button>
               ) : c.role === "manage" && actingAs !== c.id ? (
-                <button
+                <Button
                   type="button"
                   onClick={() => setActingAs(c.id)}
-                  className="rounded-lg border border-brand-purple/25 bg-white px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
+                  className="rounded-lg border border-brand-purple/25 bg-card px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
                 >
                   Let them manage
-                </button>
+                </Button>
               ) : null}
 
-              <button
+              <Button
                 type="button"
                 onClick={() => revokeCaregiver(c.id)}
                 aria-label={`Remove ${c.name}'s access`}
                 className="inline-flex h-8 w-8 items-center justify-center rounded-full text-brand-purple-dark/45 transition hover:bg-brand-purple-dark/5 hover:text-brand-purple-dark"
               >
                 <Trash2 className="h-4 w-4" />
-              </button>
+              </Button>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="flex items-center gap-2 border-t border-brand-purple/10 bg-[#FBF9FE] px-6 py-4 text-[12.5px] text-brand-purple-dark/60 md:px-8">
+      <div className="flex items-center gap-2 border-t border-brand-purple/10 bg-brand-lavender/30 px-6 py-4 text-[12.5px] text-brand-purple-dark/60 md:px-8">
         <ShieldCheck className="h-4 w-4 text-brand-purple/70" />
         Access is per-person and reversible — removing someone ends their access
         immediately.

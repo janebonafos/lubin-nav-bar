@@ -26,6 +26,20 @@ export function storeCareConsent(): void {
   window.dispatchEvent(new Event(PRIVACY_CHANGED));
 }
 
+export function setHealthActivitySaving(enabled: boolean): void {
+  window.localStorage.setItem(CONSENT_KEY, enabled ? "yes" : "no");
+  window.dispatchEvent(new Event(PRIVACY_CHANGED));
+}
+
+export function isMemoryGuest(): boolean {
+  try { return typeof window === "undefined" || window.localStorage.getItem("lubinai_guest_mode") !== "false"; }
+  catch { return true; }
+}
+
+export function canSaveMemories(): boolean {
+  return !isMemoryGuest() && hasCareConsent();
+}
+
 export function requestCareConsent(onSave?: () => void | Promise<void>): void {
   if (typeof window === "undefined") return;
   window.dispatchEvent(new CustomEvent(PRIVACY_EVENT, { detail: { onSave } }));

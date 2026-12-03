@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
+import ChatMemorySave from "@/components/passport/ChatMemorySave";
 import { ArrowUp } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { hasCareConsent, PRIVACY_CHANGED, requestCareConsent } from "@/lib/privacy/consent";
+import { canSaveMemories, PRIVACY_CHANGED, requestCareConsent } from "@/lib/privacy/consent";
 
 type Msg = { role: "user" | "assistant"; content: string };
 type Thread = { id: string; title: string; messages: Msg[]; updatedAt: number };
@@ -45,7 +46,7 @@ export default function EmbeddedChat() {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
-    setCanPersist(hasCareConsent());
+    setCanPersist(canSaveMemories());
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       const savedActive = localStorage.getItem(ACTIVE_KEY) ?? "";
@@ -81,7 +82,7 @@ export default function EmbeddedChat() {
   }, [threads, activeId, hydrated, canPersist]);
 
   useEffect(() => {
-    const update = () => setCanPersist(hasCareConsent());
+    const update = () => setCanPersist(canSaveMemories());
     window.addEventListener(PRIVACY_CHANGED, update);
     return () => window.removeEventListener(PRIVACY_CHANGED, update);
   }, []);
@@ -287,6 +288,7 @@ export default function EmbeddedChat() {
                         ))}
                       </span>
                     )}
+                    {!isUser && m.content && !(isStreaming && i === messages.length - 1) && <ChatMemorySave content={m.content} suggest={i > 0 && i % 4 === 2} />}
                   </div>
                 </div>
               );
