@@ -323,6 +323,27 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
         <div className="px-6 py-7 md:px-9 md:py-8">
           <p className="text-base leading-8 text-brand-purple-dark/85 md:text-lg">{item.summary}</p>
 
+          {item.steps && item.steps.length > 0 && (
+            <section className="mt-7" aria-labelledby="memory-steps">
+              <h5 id="memory-steps" className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-purple">How to do it</h5>
+              <ol className="mt-4 space-y-3">
+                {item.steps.map((step, index) => (
+                  <li key={step} className="flex gap-3 text-[15px] leading-7 text-brand-purple-dark/85">
+                    <span aria-hidden className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-lavender text-xs font-bold text-brand-purple-deep">{index + 1}</span>
+                    <span>{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          )}
+
+          {item.whenToUse && (
+            <div className="mt-6 rounded-2xl bg-brand-lavender/45 p-5">
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-purple">When to use it</p>
+              <p className="mt-2 text-sm leading-6 text-brand-purple-dark/80">{item.whenToUse}</p>
+            </div>
+          )}
+
           {item.highlights && item.highlights.length > 0 && (
             <section className="mt-7 rounded-2xl bg-brand-lavender/45 p-5 md:p-6" aria-labelledby="memory-highlights">
               <h5 id="memory-highlights" className="text-[10px] font-bold uppercase tracking-[0.18em] text-brand-purple">Worth remembering</h5>

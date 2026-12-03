@@ -14,6 +14,10 @@ export type SavedItem = {
   savedAt: number;
   pinned?: boolean;
   highlights?: string[];
+  /** Plain step-by-step instructions, shown as "How to do it". */
+  steps?: string[];
+  /** One line on when this helps. */
+  whenToUse?: string;
   related?: { tab: RelatedTab; label: string };
 };
 
@@ -55,6 +59,15 @@ export function sampleSavedItems(now = Date.now()): SavedItem[] {
       summary: "Breathe in for 4, hold for 7, out for 8. Repeat four times when your mind won't settle.",
       source: "Tip from Lubin",
       savedAt: now - 3 * day,
+      steps: [
+        "Sit up or lie down comfortably. Rest the tip of your tongue just behind your top front teeth.",
+        "Breathe out fully through your mouth.",
+        "Close your mouth and breathe in quietly through your nose while you count to 4.",
+        "Hold your breath while you count to 7.",
+        "Breathe out slowly through your mouth, making a soft whoosh, while you count to 8.",
+        "That is one round. Do 4 rounds, then breathe normally.",
+      ],
+      whenToUse: "In bed when your mind is racing, or any time you feel tense. If you feel dizzy, stop and breathe normally.",
     },
     {
       id: "m-tip-2",
@@ -63,6 +76,12 @@ export function sampleSavedItems(now = Date.now()): SavedItem[] {
       summary: "Lubin suggested eating something first, since the nausea eased on days you did.",
       source: "Tip from Lubin",
       savedAt: now - 5 * day,
+      steps: [
+        "Have a small breakfast first, even toast or a banana.",
+        "Take your morning dose with water during or right after eating.",
+        "Note in Lubin how your stomach feels later that morning.",
+      ],
+      whenToUse: "Every morning you take this medication. Ask your doctor before changing when you take it.",
       related: { tab: "medications", label: "View your medications" },
     },
     {
@@ -88,7 +107,14 @@ export function loadSavedItems(): SavedItem[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw) as SavedItem[];
+    if (raw) {
+      // Fill in guidance added to the sample tips after a copy was stored.
+      const samples = new Map(sampleSavedItems().map((s) => [s.id, s]));
+      return (JSON.parse(raw) as SavedItem[]).map((i) => {
+        const s = samples.get(i.id);
+        return s && !i.steps && s.steps ? { ...i, steps: s.steps, whenToUse: s.whenToUse } : i;
+      });
+    }
   } catch {}
   const seed = sampleSavedItems();
   localStorage.setItem(KEY, JSON.stringify(seed));
