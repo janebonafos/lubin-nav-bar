@@ -207,33 +207,33 @@ function statusForId(
   switch (id) {
     case "phq-9":
       return band<StatusMapEntry>(score, [
-        { upTo: 4, value: { kind: "concern", label: "Minimal", tone: TONE.calm, explanation: "Little sign of low mood in the last two weeks." } },
-        { upTo: 9, value: { kind: "concern", label: "Mild", tone: TONE.gentle, explanation: "Some mild low-mood signs — worth a gentle check-in with yourself." } },
-        { upTo: 14, value: { kind: "concern", label: "Moderate", tone: TONE.amber, explanation: "Moderate low-mood signs — talking to someone could help." } },
-        { upTo: 19, value: { kind: "concern", label: "Moderately severe", tone: TONE.warm, explanation: "Moderately severe low-mood signs — reaching out for support is a kind next step." } },
-        { upTo: 27, value: { kind: "concern", label: "Severe", tone: TONE.heavy, explanation: "Severe low-mood signs — please consider reaching out for support soon." } },
+        { upTo: 4, value: { kind: "concern", label: "Few signs of low mood", tone: TONE.calm, explanation: "Little sign of low mood in the last two weeks." } },
+        { upTo: 9, value: { kind: "concern", label: "Some low mood", tone: TONE.gentle, explanation: "Some mild low-mood signs — worth a gentle check-in with yourself." } },
+        { upTo: 14, value: { kind: "concern", label: "Noticeable low mood", tone: TONE.amber, explanation: "Moderate low-mood signs — talking to someone could help." } },
+        { upTo: 19, value: { kind: "concern", label: "Strong low mood", tone: TONE.warm, explanation: "Moderately severe low-mood signs — reaching out for support is a kind next step." } },
+        { upTo: 27, value: { kind: "concern", label: "Very strong low mood", tone: TONE.heavy, explanation: "Severe low-mood signs — please consider reaching out for support soon." } },
       ]);
     case "gad-7":
       return band<StatusMapEntry>(score, [
-        { upTo: 4, value: { kind: "concern", label: "Minimal", tone: TONE.calm, explanation: "Little sign of worry or unease this week." } },
-        { upTo: 9, value: { kind: "concern", label: "Mild", tone: TONE.gentle, explanation: "Some mild anxiety signs — steady, but worth noticing." } },
-        { upTo: 14, value: { kind: "concern", label: "Moderate", tone: TONE.amber, explanation: "Moderate anxiety signs — practices or a chat with a pro can help." } },
-        { upTo: 21, value: { kind: "concern", label: "Severe", tone: TONE.heavy, explanation: "Severe anxiety signs — please consider reaching out for support." } },
+        { upTo: 4, value: { kind: "concern", label: "Few signs of worry", tone: TONE.calm, explanation: "Little sign of worry or unease this week." } },
+        { upTo: 9, value: { kind: "concern", label: "Some worry", tone: TONE.gentle, explanation: "Some mild anxiety signs — steady, but worth noticing." } },
+        { upTo: 14, value: { kind: "concern", label: "Noticeable worry", tone: TONE.amber, explanation: "Moderate anxiety signs — practices or a chat with a pro can help." } },
+        { upTo: 21, value: { kind: "concern", label: "A lot of worry", tone: TONE.heavy, explanation: "Severe anxiety signs — please consider reaching out for support." } },
       ]);
     case "who-5":
       // WHO-5 scaled = raw * 4 (0–100). Higher = better.
       return band<StatusMapEntry>(score, [
-        { upTo: 7, value: { kind: "wellbeing", label: "Low wellbeing", tone: TONE.heavy, explanation: "Wellbeing is feeling low — extra care and support could really help." } },
-        { upTo: 12, value: { kind: "wellbeing", label: "Moderate wellbeing", tone: TONE.amber, explanation: "Wellbeing is a little muted — small daily rituals may lift it." } },
-        { upTo: 18, value: { kind: "wellbeing", label: "Strong wellbeing", tone: TONE.gentle, explanation: "Wellbeing feels steady and mostly bright." } },
-        { upTo: 25, value: { kind: "wellbeing", label: "Very strong wellbeing", tone: TONE.calm, explanation: "Wellbeing is in a really good place right now." } },
+        { upTo: 7, value: { kind: "wellbeing", label: "Feeling low", tone: TONE.heavy, explanation: "Wellbeing is feeling low — extra care and support could really help." } },
+        { upTo: 12, value: { kind: "wellbeing", label: "Feeling a bit flat", tone: TONE.amber, explanation: "Wellbeing is a little muted — small daily rituals may lift it." } },
+        { upTo: 18, value: { kind: "wellbeing", label: "Feeling good", tone: TONE.gentle, explanation: "Wellbeing feels steady and mostly bright." } },
+        { upTo: 25, value: { kind: "wellbeing", label: "Feeling great", tone: TONE.calm, explanation: "Wellbeing is in a really good place right now." } },
       ]);
     case "pss-10":
       return band<StatusMapEntry>(score, [
-        { upTo: 13, value: { kind: "concern", label: "Low stress", tone: TONE.calm, explanation: "Stress load feels light this month." } },
-        { upTo: 19, value: { kind: "concern", label: "Mild stress", tone: TONE.gentle, explanation: "Some stress showing up — manageable, but worth noticing." } },
-        { upTo: 26, value: { kind: "concern", label: "Moderate stress", tone: TONE.amber, explanation: "A moderate amount of stress is sitting with you — rest and support matter." } },
-        { upTo: 40, value: { kind: "concern", label: "High stress", tone: TONE.heavy, explanation: "Stress is high — please be gentle with yourself and consider help." } },
+        { upTo: 13, value: { kind: "concern", label: "Feeling calm", tone: TONE.calm, explanation: "Stress load feels light this month." } },
+        { upTo: 19, value: { kind: "concern", label: "A little stressed", tone: TONE.gentle, explanation: "Some stress showing up — manageable, but worth noticing." } },
+        { upTo: 26, value: { kind: "concern", label: "Quite stressed", tone: TONE.amber, explanation: "A moderate amount of stress is sitting with you — rest and support matter." } },
+        { upTo: 40, value: { kind: "concern", label: "Very stressed", tone: TONE.heavy, explanation: "Stress is high — please be gentle with yourself and consider help." } },
       ]);
     case "sleep-rest":
       // Higher = better, max 24
