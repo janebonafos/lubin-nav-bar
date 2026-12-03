@@ -3,7 +3,10 @@ import {
   ArrowRight,
   ChevronLeft,
   ChevronRight,
+  Pencil,
   Pin,
+  Check,
+  MessageSquarePlus,
   Search,
   Trash2,
   X,
@@ -19,11 +22,15 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { hasCareConsent } from "@/lib/privacy/consent";
 import {
   SAVED_KIND_LABELS,
   SAVED_KIND_SINGULAR,
   loadSavedItems,
   removeSavedItem,
+  updateSavedItem,
+  isInVisitQuestions,
+  toggleVisitQuestion,
   saveToPassport,
   subscribeSavedItems,
   togglePinned,
@@ -304,6 +311,17 @@ function SaveSheet({ onClose, onSaved }: { onClose: () => void; onSaved: (item: 
 }
 
 function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void }) {
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(item.title);
+  const [summary, setSummary] = useState(item.summary);
+  const [inVisit, setInVisit] = useState(false);
+  const [consented, setConsented] = useState(false);
+  useEffect(() => {
+    setInVisit(isInVisitQuestions(item.id));
+    setConsented(hasCareConsent());
+  }, [item.id]);
+  // Progress only holds mood checks saved after the person turned saving on.
+  const showRelated = item.related && (item.related.tab !== "progress" || consented);
   return (
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className={`max-h-[90dvh] w-[calc(100%-2rem)] max-w-[620px] gap-0 overflow-y-auto rounded-[1.75rem] border-brand-purple/10 bg-card p-0 shadow-2xl ${dialogCloseStyles}`}>
@@ -321,7 +339,22 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
         </DialogHeader>
 
         <div className="px-6 py-7 md:px-9 md:py-8">
-          <p className="text-base leading-8 text-brand-purple-dark/85 md:text-lg">{item.summary}</p>
+          {editing ? (
+            <div className="space-y-3">
+              <label className="block text-xs font-semibold text-brand-purple-dark/70">Title
+                <Input value={title} onChange={(e) => setTitle(e.target.value)} className="mt-1.5 h-11 rounded-xl border-brand-purple/20 text-base" />
+              </label>
+              <label className="block text-xs font-semibold text-brand-purple-dark/70">Details
+                <textarea value={summary} onChange={(e) => setSummary(e.target.value)} rows={4} className="mt-1.5 w-full rounded-xl border border-brand-purple/20 bg-background px-3 py-2.5 text-base leading-7 text-brand-purple-dark focus:outline-none focus:ring-2 focus:ring-brand-purple/30" />
+              </label>
+              <div className="flex justify-end gap-2">
+                <Button type="button" variant="ghost" onClick={() => { setTitle(item.title); setSummary(item.summary); setEditing(false); }} className="rounded-xl text-brand-purple-dark hover:bg-brand-lavender hover:text-brand-purple-dark">Cancel</Button>
+                <Button type="button" disabled={!title.trim() || !summary.trim()} onClick={() => { updateSavedItem(item.id, { title: title.trim(), summary: summary.trim() }); setEditing(false); toast.success("Memory updated"); }} className="rounded-xl bg-brand-purple-dark text-primary-foreground hover:bg-brand-purple-deep">Save changes</Button>
+              </div>
+            </div>
+          ) : (
+            <p className="text-base leading-8 text-brand-purple-dark/85 md:text-lg">{item.summary}</p>
+          )}
 
           {item.steps && item.steps.length > 0 && (
             <section className="mt-7" aria-labelledby="memory-steps">
@@ -358,7 +391,24 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
             </section>
           )}
 
-          {item.related && (
+          {item.kind === "chat" && (
+            <Button
+              type="button"
+              variant="outline"
+              aria-pressed={inVisit}
+              onClick={() => {
+                const added = toggleVisitQuestion(item);
+                setInVisit(added);
+                toast(added ? "Added to your questions for your next visit. Only you can see it until you share it." : "Removed from your visit questions");
+              }}
+              className={`mt-6 h-auto w-full justify-start gap-3 rounded-xl px-4 py-3.5 text-sm font-semibold ${inVisit ? "border-brand-purple-dark bg-brand-purple-dark text-primary-foreground hover:bg-brand-purple-deep hover:text-primary-foreground" : "border-brand-purple/15 text-brand-purple-dark hover:border-brand-purple/30 hover:bg-brand-lavender/30 hover:text-brand-purple-deep"}`}
+            >
+              {inVisit ? <Check className="h-4 w-4" /> : <MessageSquarePlus className="h-4 w-4" />}
+              {inVisit ? "Added to questions for my next visit" : "Add to questions for my next visit"}
+            </Button>
+          )}
+
+          {showRelated && item.related && (
             <Link
               to="/my-health-passport"
               search={{ tab: item.related.tab }}
@@ -372,6 +422,7 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
         </div>
 
         <div className="flex flex-col-reverse gap-3 border-t border-brand-purple/10 px-6 py-5 sm:flex-row sm:items-center sm:justify-between md:px-9">
+          <div className="flex items-center justify-center gap-1">
           <Button
             variant="ghost"
             type="button"
@@ -380,6 +431,16 @@ function MemoryDetail({ item, onClose }: { item: SavedItem; onClose: () => void 
           >
             <Trash2 className="h-4 w-4" /> Remove memory
           </Button>
+          <Button
+            variant="ghost"
+            type="button"
+            onClick={() => setEditing(true)}
+            disabled={editing}
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl px-3 text-sm font-medium text-brand-purple-dark/70 hover:bg-brand-lavender hover:text-brand-purple-deep"
+          >
+            <Pencil className="h-4 w-4" /> Edit
+          </Button>
+          </div>
           <Button
             type="button"
             variant="outline"

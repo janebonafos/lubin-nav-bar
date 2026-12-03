@@ -49,7 +49,7 @@ export function sampleSavedItems(now = Date.now()): SavedItem[] {
       source: "Chat with Lubin",
       savedAt: now - day,
       pinned: true,
-      highlights: ["Stress peaks on Sunday evenings", "Naming the feeling made it easier", "Worth mentioning at your next visit"],
+      highlights: ["Stress peaks on Sunday evenings", "Naming the feeling made it easier"],
       related: { tab: "progress", label: "See your mood check in Progress" },
     },
     {
@@ -112,7 +112,11 @@ export function loadSavedItems(): SavedItem[] {
       const samples = new Map(sampleSavedItems().map((s) => [s.id, s]));
       return (JSON.parse(raw) as SavedItem[]).map((i) => {
         const s = samples.get(i.id);
-        return s && !i.steps && s.steps ? { ...i, steps: s.steps, whenToUse: s.whenToUse } : i;
+        const next = s && !i.steps && s.steps ? { ...i, steps: s.steps, whenToUse: s.whenToUse } : i;
+        // The old "mention at next visit" line is now an explicit button.
+        return next.highlights
+          ? { ...next, highlights: next.highlights.filter((h) => h !== "Worth mentioning at your next visit") }
+          : next;
       });
     }
   } catch {}
@@ -148,4 +152,31 @@ export function subscribeSavedItems(cb: () => void) {
     window.removeEventListener(EVENT, cb);
     window.removeEventListener("storage", onStorage);
   };
+}
+
+export function updateSavedItem(id: string, patch: Pick<SavedItem, "title" | "summary">) {
+  write(loadSavedItems().map((i) => (i.id === id ? { ...i, ...patch } : i)));
+}
+
+// Questions the patient chose to bring to their next visit. Browser-local only;
+// nothing reaches a provider unless the patient adds it here herself.
+const VISIT_KEY = "lubin.passport.visit-questions.v1";
+export type VisitQuestion = { memoryId: string; text: string; addedAt: number };
+
+export function loadVisitQuestions(): VisitQuestion[] {
+  if (typeof window === "undefined") return [];
+  try { return JSON.parse(localStorage.getItem(VISIT_KEY) ?? "[]") as VisitQuestion[]; } catch { return []; }
+}
+
+export function isInVisitQuestions(memoryId: string) {
+  return loadVisitQuestions().some((q) => q.memoryId === memoryId);
+}
+
+export function toggleVisitQuestion(item: SavedItem): boolean {
+  const list = loadVisitQuestions();
+  const has = list.some((q) => q.memoryId === item.id);
+  const next = has ? list.filter((q) => q.memoryId !== item.id) : [...list, { memoryId: item.id, text: item.title, addedAt: Date.now() }];
+  localStorage.setItem(VISIT_KEY, JSON.stringify(next));
+  window.dispatchEvent(new Event(EVENT));
+  return !has;
 }
