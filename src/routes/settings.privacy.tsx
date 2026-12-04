@@ -48,6 +48,7 @@ function PrivacySettings() {
           <div><label htmlFor="save-health-activity" className="text-lg font-semibold">Save my health activity</label><p className="mt-2 text-sm leading-relaxed text-brand-purple-dark/70">Private to you and the doctor you choose.</p></div>
           <Switch id="save-health-activity" checked={consented} disabled={guest} onCheckedChange={(enabled) => { if (enabled) requestCareConsent(); else setHealthActivitySaving(false); }} className="shrink-0 data-[state=checked]:bg-brand-purple-dark" />
         </div>
+        <p className="mt-4 text-sm leading-relaxed text-brand-purple-dark/70">{consented ? "Turning this off stops new saving. Anything already saved stays until you delete it." : "Saving is off. Nothing new is added, and anything saved before stays until you delete it."}</p>
         {guest && <p className="mt-4 text-sm text-brand-purple-dark/70">Sign in to turn on saving.</p>}
         <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3">
           <Button variant="link" onClick={() => setPassportAction("download")} className="h-auto p-0 text-brand-purple-dark">Download my Passport</Button>

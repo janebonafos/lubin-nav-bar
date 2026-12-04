@@ -79,6 +79,7 @@ import ManageSharing from "@/components/passport/ManageSharing";
 import PassportNav, { PassportSubNav, type PassportArea } from "@/components/passport/PassportNav";
 import { usePassportHolder } from "@/lib/passport/holder";
 import PassportHolderPanel from "@/components/passport/PassportHolderPanel";
+import CareProfileSwitcher, { useCareProfileView } from "@/components/passport/CareProfileSwitcher";
 import {
   getProviderGrant,
   subscribeProviderShares,
@@ -215,8 +216,10 @@ function PassportPage() {
   // The passport is always in the name of the person receiving care — never
   // the account holder's, when they registered on someone else's behalf.
   const holder = usePassportHolder();
-  const detailsName = holder.isProxy ? holder.firstName : null;
-  useEffect(() => { if (holder.isProxy && tab === "memories") setTab("home"); }, [holder.isProxy, tab]);
+  const careView = useCareProfileView(holder);
+  const detailsName = careView.viewingOther ? careView.name : null;
+  const showingStoredCare = holder.isProxy ? careView.value === "registered" : !careView.viewingOther;
+  useEffect(() => { if (careView.viewingOther && tab === "memories") setTab("home"); }, [careView.viewingOther, tab]);
 
   const openAuth = (mode: AuthMode = "signup") => setAuthMode(mode);
   const [hasInProgress, setHasInProgress] = useState(false);
@@ -322,6 +325,7 @@ function PassportPage() {
       <div aria-hidden className="pointer-events-none absolute top-1/3 -left-40 h-[420px] w-[420px] rounded-full bg-brand-purple-accent/20 blur-[120px]" />
       <Navbar />
       <main className="relative mx-auto w-full max-w-[1200px] px-5 md:px-10 pt-24 pb-20">
+        <CareProfileSwitcher holder={holder} />
         {/* Guest nudge banner */}
         {tab !== "home" && <GuestBanner />}
 
@@ -355,7 +359,7 @@ function PassportPage() {
             options={[
               { id: "home", label: "Overview" },
               { id: "details", label: detailsName ? `${detailsName}'s health card` : "Health card" },
-              ...(!holder.isProxy ? [{ id: "memories", label: "Lubin Saved Memories" }] : []),
+              ...(!careView.viewingOther ? [{ id: "memories", label: "Lubin Saved Memories" }] : []),
             ]}
             onChange={(id) => setTab(id as typeof tab)}
           />
@@ -397,7 +401,9 @@ function PassportPage() {
 
         {/* Tab content */}
         <div className="mt-8">
-          {tab === "memories" && !holder.isProxy && <SavedToPassport />}
+          {tab === "memories" && !careView.viewingOther && <SavedToPassport />}
+          {tab !== "memories" && !showingStoredCare && <section className="py-6 text-brand-purple-dark"><h2 className="text-2xl font-semibold">{careView.viewingOther ? `Viewing ${careView.name}'s care` : "Viewing your care"}</h2><p className="mt-3 text-sm leading-relaxed text-brand-purple-dark/70">{careView.viewingOther ? "Care information is only available with the access this person turns on. Chats, provider notes and memories stay private." : "Your personal care is separate from the person you help. This preview does not move their health information into your care."}</p></section>}
+          {showingStoredCare && <>
           {tab === "home" && !forceEmpty && holder.isProxy && (
             <PassportHolderPanel holder={holder} compact />
           )}
@@ -474,7 +480,7 @@ function PassportPage() {
                 title="No one has access yet"
                 description="When you share your Health Passport with a clinic, you'll see who has access, what you shared, when it expires, and can stop access any time — all from here."
               />
-            ) : <ManageSharing />
+            ) : <><ManageSharing />{!careView.viewingOther && <div className="mt-8"><CaregiverAccessCard /></div>}</>
           )}
           {tab === "share" && shareView === "share" && (
             forceEmpty ? (
@@ -514,6 +520,7 @@ function PassportPage() {
             </div>
           )}
 
+          </>}
         </div>
 
         {/* Mobile registration CTA — hidden on Share tab which has its own in-card CTA */}

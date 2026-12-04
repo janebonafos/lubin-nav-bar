@@ -29,7 +29,7 @@ export default function PassportHolderPanel({
         </span>
         <p className="text-[13px] text-brand-purple-dark/70">
           {holder.isProxy
-            ? `Managed by you as ${person}'s ${(holder.relationshipLabel ?? "representative").toLowerCase()}.`
+            ? `Viewing ${person}'s care as their ${(holder.relationshipLabel ?? "helper").toLowerCase()}.`
             : "You're the person receiving care."}
         </p>
         <span className="ml-auto inline-flex items-center gap-1 text-[11.5px] font-medium text-brand-purple-dark/50">
@@ -47,7 +47,7 @@ export default function PassportHolderPanel({
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-purple/10 bg-brand-purple/[0.05] px-5 py-3">
         <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-brand-purple">
           {holder.isProxy ? <Users className="h-3.5 w-3.5" /> : <UserRound className="h-3.5 w-3.5" />}
-          {holder.isProxy ? "Managing for someone" : "This is your Health Passport"}
+          {holder.isProxy ? `Viewing ${person}'s care` : "Viewing your care"}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-purple-dark/70 ring-1 ring-brand-purple/15">
           <Lock className="h-3 w-3" /> Locked to this person
@@ -57,7 +57,7 @@ export default function PassportHolderPanel({
       <dl className="grid gap-4 px-5 py-4 sm:grid-cols-2 lg:grid-cols-4">
         <Item label="Passport belongs to" value={passportName} strong />
         <Item
-          label="Managed by"
+          label="Account holder"
           value={holder.isProxy ? managedBy : holder.accountHolderName ? `You · ${holder.accountHolderName}` : "You"}
         />
         <Item
@@ -72,7 +72,7 @@ export default function PassportHolderPanel({
 
       <p className="border-t border-brand-purple/10 px-5 py-3 text-[12.5px] leading-relaxed text-brand-purple-dark/60">
         {holder.isProxy
-          ? `This passport was created for ${person}, not for you. Visits, medications and records are kept in ${person}'s name, and providers see you as their ${(holder.relationshipLabel ?? "representative").toLowerCase()}. Who it belongs to and your relationship can't be changed or moved to someone else here. ${person}'s name can be corrected in "About ${person}" with a recorded reason. If it was set up for the wrong person, or ${person} wants to manage it themselves, Lubin support handles that after checking identity.`
+          ? `This passport was created for ${person}, not for you. Visits, medications and records are kept in ${person}'s name. Helpers only get the access this person turns on; chats, provider notes and memories stay private. ${person}'s name can be corrected in "About ${person}" with a recorded reason.`
           : "Visits, medications and records are kept in your name. Who this passport belongs to can't be changed or moved to someone else here. Your name can be corrected in \"About you\" with a recorded reason."}
       </p>
     </section>

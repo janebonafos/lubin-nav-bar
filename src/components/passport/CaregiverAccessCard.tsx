@@ -1,8 +1,7 @@
-// "Someone else can manage this" — lets the passport owner invite a parent,
-// adult child, partner or care coordinator, choose how much access they get,
-// and switch into managing-on-behalf mode.
+// Helper invitation presentation; existing prototype persistence is unchanged.
 import { Button } from "@/components/ui/button";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
+import { Switch } from "@/components/ui/switch";
 import {
   Mail,
   ShieldCheck,
@@ -13,11 +12,9 @@ import {
 import {
   RELATIONSHIP_OPTIONS,
   inviteCaregiver,
-  loadActingAs,
   loadCaregivers,
   markCaregiverAccepted,
   revokeCaregiver,
-  setActingAs,
   subscribeCaregivers,
   type Caregiver,
 } from "@/lib/passport/caregivers";
@@ -34,13 +31,8 @@ function initials(name: string) {
     .join("");
 }
 
-export default function CaregiverAccessCard({
-  ownerLabel = "you",
-}: {
-  ownerLabel?: string;
-}) {
+export default function CaregiverAccessCard() {
   const [caregivers, setCaregivers] = useState<Caregiver[]>([]);
-  const [actingAs, setActing] = useState<string | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -50,16 +42,10 @@ export default function CaregiverAccessCard({
   useEffect(() => {
     const refresh = () => {
       setCaregivers(loadCaregivers());
-      setActing(loadActingAs());
     };
     refresh();
     return subscribeCaregivers(refresh);
   }, []);
-
-  const activeCaregiver = useMemo(
-    () => caregivers.find((c) => c.id === actingAs) ?? null,
-    [caregivers, actingAs],
-  );
 
   const canSubmit = name.trim().length > 1 && /\S+@\S+\.\S+/.test(email);
 
@@ -81,12 +67,10 @@ export default function CaregiverAccessCard({
             <Users className="h-3 w-3" /> Shared care
           </span>
           <h3 className="mt-3 text-2xl font-bold tracking-tight text-brand-purple-dark md:text-[1.75rem]">
-            Someone else can manage this passport
+            Invite someone to help
           </h3>
           <p className="mt-2 text-sm leading-relaxed text-brand-purple-dark/65">
-            A parent, adult child, partner or care coordinator can keep{" "}
-            {ownerLabel === "you" ? "your" : `${ownerLabel}'s`} details up to date
-            and answer what providers ask. You can remove access at any time.
+            You can invite a person you trust. They only get the access you turn on, and you can change or remove it anytime.
           </p>
         </div>
         <Button
@@ -99,31 +83,10 @@ export default function CaregiverAccessCard({
         </Button>
       </div>
 
-      {activeCaregiver && (
-        <div className="mx-6 mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-purple/20 bg-brand-purple/[0.06] px-4 py-3 md:mx-8">
-          <p className="text-[13px] text-brand-purple-dark/80">
-            <span className="font-semibold text-brand-purple-dark">
-              {activeCaregiver.name}
-            </span>{" "}
-            is managing this passport on{" "}
-            {ownerLabel === "you" ? "your" : `${ownerLabel}'s`} behalf. Providers
-            see who filled each answer in.
-          </p>
-          <Button
-            type="button"
-            onClick={() => setActingAs(null)}
-            className="rounded-lg border border-brand-purple/25 bg-card px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
-          >
-            Stop managing
-          </Button>
-        </div>
-      )}
-
       {justInvited && !formOpen && (
         <div className="mx-6 mb-5 flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-[13px] text-emerald-800 md:mx-8">
           <Mail className="h-4 w-4" />
-          We emailed {justInvited} an invite. Nothing is visible to them until
-          they accept.
+          Invitation prepared for {justInvited}. They choose your helper access after accepting; all choices start off. No email has been sent.
         </div>
       )}
 
@@ -181,7 +144,7 @@ export default function CaregiverAccessCard({
               Send invite <Mail className="h-4 w-4" />
             </Button>
             <p className="text-[12px] text-brand-purple-dark/55">
-              They'll confirm by email before they see anything.
+              The person you invite chooses what you can help with after accepting.
             </p>
           </div>
         </div>
@@ -216,7 +179,7 @@ export default function CaregiverAccessCard({
                     : "bg-brand-purple-dark/5 text-brand-purple-dark/60"
                 }`}
               >
-                {c.status === "active" ? "Access active" : "Invite sent"}
+                {c.status === "active" ? "Invite accepted" : "Invite prepared"}
               </span>
 
               {c.status === "invited" ? (
@@ -226,14 +189,6 @@ export default function CaregiverAccessCard({
                   className="rounded-lg border border-brand-purple/25 bg-card px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
                 >
                   Mark as accepted
-                </Button>
-              ) : c.role === "manage" && actingAs !== c.id ? (
-                <Button
-                  type="button"
-                  onClick={() => setActingAs(c.id)}
-                  className="rounded-lg border border-brand-purple/25 bg-card px-3.5 py-1.5 text-[12px] font-semibold text-brand-purple-dark"
-                >
-                  Let them manage
                 </Button>
               ) : null}
 
@@ -250,10 +205,17 @@ export default function CaregiverAccessCard({
         </ul>
       )}
 
+      <div className="border-t border-brand-purple/10 px-6 py-5 md:px-8">
+        <p className="text-sm font-semibold text-brand-purple-dark">They choose how you can help</p>
+        <p className="mt-2 text-sm leading-relaxed text-brand-purple-dark/65">After accepting, the invited person can turn on each kind of help. All start off.</p>
+        <div className="mt-4 space-y-3">
+          {["View care information", "Book and pay for visits", "Add files"].map((label) => <div key={label} className="flex items-center justify-between gap-4"><span className="text-sm text-brand-purple-dark">{label}</span><Switch checked={false} disabled aria-label={label} /></div>)}
+        </div>
+        <p className="mt-3 text-xs text-brand-purple-dark/60">Access preview only — no permissions are changed.</p>
+      </div>
       <div className="flex items-center gap-2 border-t border-brand-purple/10 bg-brand-lavender/30 px-6 py-4 text-[12.5px] text-brand-purple-dark/60 md:px-8">
         <ShieldCheck className="h-4 w-4 text-brand-purple/70" />
-        Access is per-person and reversible — removing someone ends their access
-        immediately.
+        Helpers never see chats, provider notes or memories.
       </div>
     </section>
   );

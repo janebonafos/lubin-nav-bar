@@ -46,6 +46,8 @@ import PassportHome from "@/components/passport/PassportHome";
 import SavedToPassport from "@/components/passport/SavedToPassport";
 import { PassportSubNav } from "@/components/passport/PassportNav";
 import { usePassportHolder } from "@/lib/passport/holder";
+import CareProfileSwitcher, { useCareProfileView } from "@/components/passport/CareProfileSwitcher";
+import CaregiverAccessCard from "@/components/passport/CaregiverAccessCard";
 import ClinicRecipientPreview from "@/components/passport/ClinicRecipientPreview";
 import ManageSharing from "@/components/passport/ManageSharing";
 import VisitsTimeline from "@/components/passport/VisitsTimeline";
@@ -159,9 +161,11 @@ function ProfilePage() {
   const [activeSection, setActiveSection] = useState<Section>("profile");
   const [passportTab, setPassportTab] = useState<"overview" | "card" | "memories">("overview");
   const holder = usePassportHolder();
+  const careView = useCareProfileView(holder);
+  const showingStoredCare = holder.isProxy ? careView.value === "registered" : !careView.viewingOther;
   useEffect(() => {
-    if (holder.isProxy && passportTab === "memories") setPassportTab("overview");
-  }, [holder.isProxy, passportTab]);
+    if (careView.viewingOther && passportTab === "memories") setPassportTab("overview");
+  }, [careView.viewingOther, passportTab]);
   /** Visit to select when a document's "Related visit" is tapped. */
   const [focusVisitId, setFocusVisitId] = useState<string | undefined>(undefined);
   const [connectionWarning, setConnectionWarning] = useState<string | null>(null);
@@ -1267,18 +1271,21 @@ function ProfilePage() {
 
             {activeSection === "passport" && role === "client" && (
               <>
+                <CareProfileSwitcher holder={holder} />
                 <PassportSubNav
                   value={passportTab}
                   options={[
                     { id: "overview", label: "Overview" },
                     { id: "card", label: "Health card" },
-                    ...(!holder.isProxy ? [{ id: "memories" as const, label: "Lubin Saved Memories" }] : []),
+                    ...(!careView.viewingOther ? [{ id: "memories" as const, label: "Lubin Saved Memories" }] : []),
                   ]}
                   onChange={setPassportTab}
                 />
-                {passportTab === "memories" && !holder.isProxy && <div className="mt-8"><SavedToPassport /></div>}
-                {passportTab === "overview" && <PassportHome
-                  ownerName={displayName}
+                {passportTab === "memories" && !careView.viewingOther && <div className="mt-8"><SavedToPassport /></div>}
+                {passportTab !== "memories" && !showingStoredCare && <section className="py-6 text-brand-purple-dark"><h2 className="text-2xl font-semibold">{careView.viewingOther ? `Viewing ${careView.name}'s care` : "Viewing your care"}</h2><p className="mt-3 text-sm leading-relaxed text-brand-purple-dark/70">{careView.viewingOther ? "Care information is only available with the access this person turns on. Chats, provider notes and memories stay private." : "Your personal care is separate from the person you help. This preview does not move their health information into your care."}</p></section>}
+                {passportTab === "overview" && showingStoredCare && <PassportHome
+                  ownerName={careView.viewingOther ? holder.legalName ?? careView.name ?? displayName : displayName}
+                  forPerson={careView.viewingOther ? careView.name : null}
                   onNavigate={(destination) => {
                     if (destination === "share") setActiveSection("share");
                     else if (destination === "visits") setActiveSection("visits");
@@ -1289,9 +1296,10 @@ function ProfilePage() {
                     else window.scrollTo({ top: 0, behavior: "smooth" });
                   }}
                 />}
-                {passportTab !== "memories" && <div id="passport-health-card" className="mt-8 scroll-mt-28">
+                {passportTab !== "memories" && showingStoredCare && <div id="passport-health-card" className="mt-8 scroll-mt-28">
                   <HealthDetailsCard />
                 </div>}
+                {passportTab === "overview" && !careView.viewingOther && <div className="mt-8"><CaregiverAccessCard /></div>}
               </>
             )}
 

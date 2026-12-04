@@ -1,5 +1,7 @@
 # Health Passport patient design
 
+- [x] Update consent and Privacy copy, present shared care as helpers with a profile switcher, and verify Memories stays hidden in another person's care without changing storage or access logic.
+
 - [x] Restore Saved Memories access in Profile and verify main Passport, keyboard and saving-off access.
 - [x] Reproduce and fix the Saved Memories error screen caused by unreadable saved dates; verify older entries and both Passport entry points.
 
